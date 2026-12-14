@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Explainable Predictive Inventory Risk and Optimization under Demand Uncertainty"
+authors:
+  - family-names: Yasir
+    given-names: Muhammad
+version: 0.1.0
+date-released: 2026-12-15
+license: MIT
