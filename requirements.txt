@@ -1,0 +1,10 @@
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+scipy==1.18.1
+xgboost==3.4.1
+shap==0.54.1
+mlflow==3.18.1
+streamlit==1.68.0
+pytest==9.1.1
+pyarrow==26.0.1

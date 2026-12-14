@@ -1,0 +1,11 @@
+data/raw/
+data/processed/
+data/*.parquet
+mlruns/
+*.pyc
+__pycache__/
+.pytest_cache/
+artifacts/
+.env
+kaggle.json
+*.zip
