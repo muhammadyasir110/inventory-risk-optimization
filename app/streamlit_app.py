@@ -40,7 +40,7 @@ tab1, tab2, tab3 = st.tabs(["SKU decision", "Policy comparison", "Stockout risk"
 with tab1:
     c1, c2 = st.columns([1, 2])
     with c1:
-        i = st.selectbox("SKU (store|family)", range(len(sids)), format_func=lambda j: sids[j])
+        i = st.selectbox("SKU (store|family)", range(len(sids)), format_func=lambda j: str(sids[j]))
         L = st.slider("Lead time L (days)", 1, 7, 3)
         csl = st.slider("Target cycle service level", 0.80, 0.995, 0.95, 0.005)
         K = st.number_input("Ordering cost per order", 1.0, 500.0, 20.0)
@@ -71,7 +71,7 @@ with tab1:
         fig.add_scatter(x=x, y=r.demand[0], name="demand (real)", line=dict(color="gray", width=1))
         fig.add_vline(x=x[63], line_dash="dot", annotation_text="KPI window starts")
         fig.update_layout(height=460)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.dataframe(pd.Series({k_: float(v) for k_, v in k.items()}).round(3).rename("value (simulated)").to_frame().T)
 
 with tab2:
@@ -82,7 +82,7 @@ with tab2:
         fig.add_scatter(x=g.fill_rate, y=g.total_cost, mode="lines+markers+text", text=g.csl, name=pol, textposition="top center")
     fig.update_layout(xaxis_title="Fill rate (simulated)", yaxis_title="Total cost (simulated)", height=440,
                       title="Cost–service frontier, labels = target CSL")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     st.dataframe(s1[["policy", "csl", "fill_rate", "cycle_service_level", "stockout_units", "avg_inventory", "n_orders", "total_cost"]].round(4))
     st.subheader("Sensitivity experiments (S3–S5)")
     st.dataframe(res[res.exp != "S1"].drop(columns=["data_origin"]).round(4))
@@ -92,13 +92,13 @@ with tab3:
     st.dataframe(rm.round(4))
     imp = pd.read_csv(ROOT / "reports/s6_shap_importance.csv", index_col=0).iloc[:, 0][::-1]
     st.plotly_chart(go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h")).update_layout(
-        height=480, xaxis_title="mean |SHAP| (log-odds), XGBoost, test days"), use_container_width=True)
+        height=480, xaxis_title="mean |SHAP| (log-odds), XGBoost, test days"), width="stretch")
     sh = pd.read_parquet(ROOT / "data/s6_shap_test_sample.parquet")
     j = st.number_input("Row in explanation sample", 0, len(sh) - 1, 0)
     row = sh.iloc[int(j)]
     feats = [c for c in sh.columns if c not in ("sku", "t", "y")]
     con = row[feats].astype(float).sort_values(key=np.abs, ascending=False).head(10)
-    st.write(f"SKU {sids[int(row.sku)]}, day {pd.Timestamp(dates[int(row.t)]).date()}, simulated label y = {int(row.y)}")
+    st.write(f"SKU {sids[int(row.sku)]}, day {pd.Timestamp(str(dates[int(row.t)])).date()}, simulated label y = {int(row.y)}")
     st.plotly_chart(go.Figure(go.Bar(x=con.values[::-1], y=con.index[::-1], orientation="h")).update_layout(
-        height=380, xaxis_title="SHAP (log-odds)"), use_container_width=True)
+        height=380, xaxis_title="SHAP (log-odds)"), width="stretch")
     st.caption("Risk labels come from the simulator; these scores say nothing about real stockouts until validated on observed inventory data.")
