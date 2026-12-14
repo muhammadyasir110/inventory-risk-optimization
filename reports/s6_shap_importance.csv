@@ -1,0 +1,17 @@
+,mean_abs_shap_logodds
+days_of_cover,0.6830134
+dstd_28,0.44808438
+cover_vs_fc,0.39099848
+family_code,0.25784245
+fc_demand_k,0.22444233
+fc_sigma_k,0.22162955
+dmean_28,0.17984279
+dmean_7,0.17515783
+gap_to_reorder,0.14096543
+reorder_level,0.13544947
+pipeline,0.093578555
+inv_position,0.080487564
+on_hand,0.06268259
+dow,0.03272839
+recent_stockout_28,0.030442374
+lead_time,0.0

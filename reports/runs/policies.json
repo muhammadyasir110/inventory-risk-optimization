@@ -1,0 +1,20 @@
+{
+  "n_skus_total": 1782,
+  "n_skus_active": 1621,
+  "sim_days": 211,
+  "warmup_days": 63,
+  "costs": {
+    "holding_cost": 0.01,
+    "order_cost": 20.0,
+    "shortage_cost": 1.0
+  },
+  "order_qty": "EOQ from 2016-H2 mean demand",
+  "runtime_s": 201.6,
+  "forecast_meta": {
+    "interface": "v1",
+    "freeze": "2016-12-31",
+    "horizons": 7,
+    "model": "xgb_d8_lr05 seed 0",
+    "runtime_s": 120
+  }
+}

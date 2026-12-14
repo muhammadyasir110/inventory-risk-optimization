@@ -1,0 +1,24 @@
+{
+  "n_rows": 228561,
+  "prevalence_all": 0.049487882884656616,
+  "features": [
+    "on_hand",
+    "inv_position",
+    "pipeline",
+    "reorder_level",
+    "gap_to_reorder",
+    "dmean_7",
+    "dmean_28",
+    "dstd_28",
+    "days_of_cover",
+    "recent_stockout_28",
+    "dow",
+    "fc_demand_k",
+    "cover_vs_fc",
+    "fc_sigma_k",
+    "lead_time",
+    "family_code"
+  ],
+  "label_horizon_days": 7,
+  "policy": "fc_empirical CSL0.90 L3"
+}
