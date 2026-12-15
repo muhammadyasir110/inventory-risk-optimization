@@ -1,0 +1,12 @@
+{
+  "label_days": 7,
+  "splits": {
+    "train": "63-140",
+    "val": "141-170",
+    "test": "171-end"
+  },
+  "csl": 0.9,
+  "expedite_fee": 40.0,
+  "expedite_lead_time": 1,
+  "runtime_s": 659
+}

@@ -1,97 +1,304 @@
-# Results — inventory policies and stockout risk
+# Results v0.3 — inventory policies and stockout risk
 
-> **Data origin.** Demand = real Favorita daily sales (2016-12-31 … 2017-07-29). Inventory, orders, stockouts, costs and risk labels = **simulated** (`iro/simulator.py`). Costs are assumptions (h = 0.01/unit/day, K = 20/order, p = 1/lost unit), not Favorita's.
+> **Data origin.** Demand = real Favorita daily sales (2016-12-31 … 2017-07-29). Inventory, orders, lead times, stockouts, costs and risk labels = **simulated or assumed**. Nothing here is an observed company outcome. v0.2 results: `reports/archive/RESULTS_v0.2.md`.
 
-Scope: 1621 active SKUs of 1782; 211 simulated days; KPIs over days ≥ 63; lead time L = 3 unless stated; order quantity = EOQ from 2016-H2 demand.
+Scope: 1621 SKUs, KPI window from day 63, order quantity = EOQ (same for every (s, nQ) policy), costs h = 0.01, K = 20, p = 1 (assumed), 2617 simulation runs. Lead-time scenarios (assumed): det3 = 3 days; unif1 = U{2,3,4}; unif2 = U{1..5}; skew = P(3, 5, 7) = (0.7, 0.2, 0.1). Every stochastic scenario uses 10 seeds with common random numbers. The seeds vary only the lead times; demand is one fixed real path, so confidence intervals cover lead-time randomness only.
 
-## S1 — Policies × target CSL
+## 1. Was the v0.2 "37.6% less inventory" claim fair?
+v0.2 compared `fc_normal` at target 0.95 with `static` at target 0.99, which happened to give equal fill rates. Under the matched **iso-fill-rate** protocol (each policy interpolated along its own CSL grid to the same achieved fill rate, same EOQ, same costs, deterministic L = 3), `fc_normal` holds **37.9%** less average inventory than `static` at fill rate 0.99, and its total cost is 20.1% lower. **The claim persists** for deterministic lead times. This is a single deterministic run with no seed variation, so it has no CI.
 
-| policy       |    csl |   fill_rate |   cycle_service_level |   stockout_units |   avg_inventory |   total_cost |
-|:-------------|-------:|------------:|----------------------:|-----------------:|----------------:|-------------:|
-| static       | 0.8000 |      0.9628 |                0.8524 |     4654756.5578 |        667.0189 | 7277088.1507 |
-| fc_normal    | 0.8000 |      0.9794 |                0.8957 |     2576321.7770 |        532.4812 | 4878866.7858 |
-| fc_empirical | 0.8000 |      0.9884 |                0.9368 |     1452587.8000 |        618.5099 | 3963642.6354 |
-| static       | 0.9000 |      0.9749 |                0.8997 |     3139736.7960 |        784.6535 | 6051583.3343 |
-| fc_normal    | 0.9000 |      0.9871 |                0.9380 |     1618948.6063 |        611.6855 | 4115631.1333 |
-| fc_empirical | 0.9000 |      0.9930 |                0.9645 |      870551.9951 |        720.5103 | 3628793.8423 |
-| static       | 0.9500 |      0.9824 |                0.9282 |     2202364.3004 |        887.8105 | 5365132.8211 |
-| fc_normal    | 0.9500 |      0.9911 |                0.9581 |     1119420.1937 |        678.7037 | 3778044.7464 |
-| fc_empirical | 0.9500 |      0.9958 |                0.9786 |      529850.4518 |        821.7523 | 3532899.9263 |
-| static       | 0.9800 |      0.9881 |                0.9509 |     1489553.6030 |       1007.2992 | 4941645.0241 |
-| fc_normal    | 0.9800 |      0.9938 |                0.9734 |      773806.8745 |        761.8219 | 3632098.5293 |
-| fc_empirical | 0.9800 |      0.9970 |                0.9862 |      373787.8059 |        934.5774 | 3645853.6591 |
-| static       | 0.9900 |      0.9911 |                0.9621 |     1119367.2082 |       1087.5598 | 4765770.2451 |
-| fc_normal    | 0.9900 |      0.9954 |                0.9802 |      580450.1900 |        817.6382 | 3572489.5375 |
-| fc_empirical | 0.9900 |      0.9974 |                0.9884 |      330689.1529 |        982.1324 | 3716003.2445 |
+## 2. Iso-fill-rate comparisons (relative reduction vs the static rule with the same lead-time treatment; mean and 95% t-CI over seeds)
 
-![frontier](figures/policy_frontier.png)
+| scenario   |   fill_target | policy       | vs        |   inventory_reduction |    ci_lo |    ci_hi |   cost_reduction |   cost_ci_lo |   cost_ci_hi |   n_seeds_defined |
+|:-----------|--------------:|:-------------|:----------|----------------------:|---------:|---------:|-----------------:|-------------:|-------------:|------------------:|
+| det3       |        0.9700 | fc_normal    | static    |                0.3554 | nan      | nan      |           0.0964 |     nan      |     nan      |                 1 |
+| det3       |        0.9800 | fc_normal    | static    |                0.3658 | nan      | nan      |           0.1345 |     nan      |     nan      |                 1 |
+| det3       |        0.9800 | fc_emp       | static    |                0.3731 | nan      | nan      |           0.1377 |     nan      |     nan      |                 1 |
+| det3       |        0.9900 | fc_normal    | static    |                0.3786 | nan      | nan      |           0.2006 |     nan      |     nan      |                 1 |
+| det3       |        0.9900 | fc_emp       | static    |                0.3887 | nan      | nan      |           0.2063 |     nan      |     nan      |                 1 |
+| det3       |        0.9900 | fc_emp_RS    | static_RS |                0.2098 | nan      | nan      |           0.1390 |     nan      |     nan      |                 1 |
+| skew       |        0.9700 | fc_normal_lt | static_lt |                0.1265 |   0.1208 |   0.1323 |           0.0508 |       0.0485 |       0.0531 |                10 |
+| skew       |        0.9700 | fc_emp_lt    | static_lt |                0.1284 |   0.1240 |   0.1328 |           0.0515 |       0.0497 |       0.0534 |                10 |
+| skew       |        0.9700 | static_lt    | static    |                0.0219 |   0.0192 |   0.0245 |           0.0089 |       0.0078 |       0.0099 |                 9 |
+| skew       |        0.9800 | fc_normal_lt | static_lt |                0.1344 |   0.1296 |   0.1392 |           0.0693 |       0.0669 |       0.0717 |                10 |
+| skew       |        0.9800 | fc_emp_lt    | static_lt |                0.1463 |   0.1402 |   0.1524 |           0.0748 |       0.0718 |       0.0779 |                10 |
+| skew       |        0.9900 | fc_normal_lt | static_lt |                0.1490 |   0.1394 |   0.1587 |           0.1014 |       0.0949 |       0.1078 |                10 |
+| skew       |        0.9900 | fc_emp_lt    | static_lt |                0.1553 |   0.1505 |   0.1601 |           0.1050 |       0.1017 |       0.1083 |                10 |
+| unif1      |        0.9700 | fc_normal    | static    |                0.1516 |   0.1486 |   0.1546 |           0.0529 |       0.0517 |       0.0540 |                10 |
+| unif1      |        0.9700 | fc_emp       | static    |                0.1444 |   0.1407 |   0.1481 |           0.0509 |       0.0496 |       0.0522 |                10 |
+| unif1      |        0.9700 | fc_normal_lt | static_lt |                0.1747 |   0.1713 |   0.1782 |           0.0613 |       0.0600 |       0.0626 |                10 |
+| unif1      |        0.9700 | fc_emp_lt    | static_lt |                0.1792 |   0.1750 |   0.1834 |           0.0633 |       0.0617 |       0.0648 |                10 |
+| unif1      |        0.9700 | static_lt    | static    |                0.0165 |   0.0142 |   0.0187 |           0.0059 |       0.0051 |       0.0067 |                10 |
+| unif1      |        0.9800 | fc_emp       | static    |                0.1242 |   0.1179 |   0.1305 |           0.0568 |       0.0539 |       0.0597 |                 7 |
+| unif1      |        0.9800 | fc_normal_lt | static_lt |                0.1892 |   0.1851 |   0.1933 |           0.0862 |       0.0842 |       0.0882 |                10 |
+| unif1      |        0.9800 | fc_emp_lt    | static_lt |                0.1975 |   0.1935 |   0.2014 |           0.0900 |       0.0881 |       0.0919 |                10 |
+| unif1      |        0.9800 | static_lt    | static    |                0.0082 |   0.0042 |   0.0122 |           0.0040 |       0.0022 |       0.0058 |                 7 |
+| unif1      |        0.9900 | fc_normal_lt | static_lt |                0.2260 |   0.2198 |   0.2321 |           0.1397 |       0.1359 |       0.1435 |                10 |
+| unif1      |        0.9900 | fc_emp_lt    | static_lt |                0.2407 |   0.2362 |   0.2452 |           0.1480 |       0.1451 |       0.1509 |                10 |
+| unif1      |        0.9900 | fc_emp_RS    | static_RS |                0.2056 |   0.2024 |   0.2088 |           0.1421 |       0.1398 |       0.1443 |                10 |
+| unif2      |        0.9700 | fc_normal_lt | static_lt |                0.0924 |   0.0877 |   0.0971 |           0.0378 |       0.0359 |       0.0396 |                10 |
+| unif2      |        0.9700 | fc_emp_lt    | static_lt |                0.0885 |   0.0837 |   0.0932 |           0.0363 |       0.0344 |       0.0382 |                10 |
+| unif2      |        0.9800 | fc_normal_lt | static_lt |                0.0978 |   0.0940 |   0.1017 |           0.0512 |       0.0494 |       0.0531 |                10 |
+| unif2      |        0.9800 | fc_emp_lt    | static_lt |                0.1116 |   0.1074 |   0.1158 |           0.0578 |       0.0557 |       0.0598 |                10 |
+| unif2      |        0.9900 | fc_normal_lt | static_lt |                0.1359 |   0.1320 |   0.1399 |           0.0927 |       0.0900 |       0.0953 |                10 |
+| unif2      |        0.9900 | fc_emp_lt    | static_lt |                0.1471 |   0.1432 |   0.1510 |           0.0995 |       0.0968 |       0.1021 |                10 |
 
-**Iso-service comparison.** `fc_normal` at target 0.95 reaches fill rate 0.9911 with average on-hand 678.7; `static` at target 0.99 reaches fill rate 0.9911 with 1087.6, so equal fill rate with 37.6% less average inventory in this simulation.
+Empty cells (dropped) mean that a policy's CSL grid (0.60–0.995) never reaches that fill rate, or always exceeds it; no extrapolation is done. Policies that ignore σ_L cannot reach a 0.98–0.99 fill rate under variable lead times.
 
-**Calibration of service targets.** The static rule (i.i.d.-normal demand assumption) under-delivers its cycle service target at every level; `fc_empirical` (distribution-free error quantile) is the closest to, or above, target.
+![frontiers](figures/v03_frontiers.png)
 
-## S3 — Value of forecast quality (CSL 0.95, L = 3)
+## 3. Do rules deliver the service level they promise? (achieved cycle service level, mean over seeds)
 
-| policy       | source         |   fill_rate |   cycle_service_level |   avg_inventory |   total_cost |
-|:-------------|:---------------|------------:|----------------------:|----------------:|-------------:|
-| fc_normal    | seasonal_ma    |      0.9945 |                0.9749 |        853.0784 | 3770178.0111 |
-| fc_empirical | seasonal_ma    |      0.9944 |                0.9733 |        884.3601 | 3861576.6687 |
-| fc_normal    | oracle         |      1.0000 |                1.0000 |        438.5711 | 2097607.1934 |
-| fc_empirical | oracle         |      1.0000 |                1.0000 |        438.5711 | 2097607.1934 |
-| fc_normal    | oracle_noise30 |      0.9987 |                0.9906 |        926.0878 | 3348329.6574 |
-| fc_empirical | oracle_noise30 |      0.9981 |                0.9873 |        904.5861 | 3360490.9781 |
+|                           |    0.8 |    0.9 |   0.95 |   0.98 |   0.99 |
+|:--------------------------|-------:|-------:|-------:|-------:|-------:|
+| ('det3', 'fc_emp')        | 0.9367 | 0.9672 | 0.9820 | 0.9865 | 0.9903 |
+| ('det3', 'fc_emp_RS')     | 0.9381 | 0.9672 | 0.9781 | 0.9840 | 0.9866 |
+| ('det3', 'fc_normal')     | 0.8957 | 0.9380 | 0.9581 | 0.9734 | 0.9802 |
+| ('det3', 'static')        | 0.8524 | 0.8997 | 0.9282 | 0.9509 | 0.9621 |
+| ('det3', 'static_RS')     | 0.8665 | 0.9032 | 0.9256 | 0.9435 | 0.9532 |
+| ('skew', 'fc_emp')        | 0.7916 | 0.8318 | 0.8655 | 0.8789 | 0.8973 |
+| ('skew', 'fc_emp_lt')     | 0.8868 | 0.9486 | 0.9773 | 0.9860 | 0.9899 |
+| ('skew', 'fc_normal')     | 0.7534 | 0.7890 | 0.8143 | 0.8412 | 0.8583 |
+| ('skew', 'fc_normal_lt')  | 0.8541 | 0.9130 | 0.9429 | 0.9653 | 0.9756 |
+| ('skew', 'static')        | 0.7673 | 0.8093 | 0.8396 | 0.8690 | 0.8859 |
+| ('skew', 'static_lt')     | 0.8484 | 0.9047 | 0.9345 | 0.9564 | 0.9670 |
+| ('unif1', 'fc_emp')       | 0.7835 | 0.8424 | 0.8876 | 0.9056 | 0.9280 |
+| ('unif1', 'fc_emp_RS')    | 0.9090 | 0.9484 | 0.9658 | 0.9751 | 0.9794 |
+| ('unif1', 'fc_emp_lt')    | 0.9017 | 0.9443 | 0.9661 | 0.9800 | 0.9862 |
+| ('unif1', 'fc_normal')    | 0.7358 | 0.7880 | 0.8257 | 0.8630 | 0.8834 |
+| ('unif1', 'fc_normal_lt') | 0.8340 | 0.9104 | 0.9497 | 0.9736 | 0.9822 |
+| ('unif1', 'static')       | 0.7563 | 0.8110 | 0.8509 | 0.8871 | 0.9071 |
+| ('unif1', 'static_RS')    | 0.8402 | 0.8834 | 0.9106 | 0.9332 | 0.9451 |
+| ('unif1', 'static_lt')    | 0.8276 | 0.8954 | 0.9318 | 0.9567 | 0.9670 |
+| ('unif2', 'fc_emp')       | 0.7279 | 0.7780 | 0.8219 | 0.8408 | 0.8660 |
+| ('unif2', 'fc_emp_lt')    | 0.8988 | 0.9445 | 0.9641 | 0.9785 | 0.9846 |
+| ('unif2', 'fc_normal')    | 0.6892 | 0.7324 | 0.7631 | 0.7962 | 0.8164 |
+| ('unif2', 'fc_normal_lt') | 0.8370 | 0.9170 | 0.9546 | 0.9771 | 0.9847 |
+| ('unif2', 'static')       | 0.7157 | 0.7641 | 0.8009 | 0.8376 | 0.8586 |
+| ('unif2', 'static_lt')    | 0.8389 | 0.9119 | 0.9466 | 0.9669 | 0.9740 |
 
-The oracle (perfect forecast) bounds what any forecast can achieve here. The value of the better Project 1 model is **mixed**: compare with the S1 rows at CSL 0.95 (XGBoost source). Under `fc_empirical`, XGBoost forecasts give lower total cost than seasonal-MA forecasts; under `fc_normal`, total cost is essentially equal (XGBoost holds less stock but loses more sales). Lower WAPE therefore does not automatically translate into lower inventory cost, which is an answer to RQ3 in itself.
+Rules that ignore lead-time variability fall far short of their target (for example under skewed delays). The lead-time-aware empirical rule (`fc_emp_lt`) comes closest. The static normal rule under-delivers even with σ_L, because daily demand is not i.i.d. normal.
 
-## S4 — Lead time
+![calibration](figures/v03_csl_calibration_skew.png)
 
-| policy       |   L |   fill_rate |   cycle_service_level |   avg_inventory |   total_cost |
-|:-------------|----:|------------:|----------------------:|----------------:|-------------:|
-| static       |   1 |      0.9928 |                0.9628 |        707.7652 | 3641935.9424 |
-| fc_normal    |   1 |      0.9956 |                0.9780 |        575.8574 | 2966664.4265 |
-| fc_empirical |   1 |      0.9965 |                0.9842 |        615.5693 | 2951263.5512 |
-| static       |   7 |      0.9815 |                0.9138 |       1070.3162 | 5903242.8601 |
-| fc_normal    |   7 |      0.9860 |                0.9379 |        829.1594 | 4743728.4183 |
-| fc_empirical |   7 |      0.9944 |                0.9720 |       1110.9221 | 4371621.6986 |
+## 4. Matched nominal target (CSL 0.95): service and cost breakdown
 
-Stochastic lead time (L ∈ {2,3,4} uniform, policies NOT told about the variability; mean ± std over 5 seeds):
+|                           |   ('fill_rate', 'mean') |   ('fill_rate', 'std') |   ('cycle_service_level', 'mean') |   ('cycle_service_level', 'std') |   ('stockout_frequency', 'mean') |   ('stockout_frequency', 'std') |   ('stockout_units', 'mean') |   ('stockout_units', 'std') |   ('avg_inventory', 'mean') |   ('avg_inventory', 'std') |   ('holding_cost', 'mean') |   ('holding_cost', 'std') |   ('ordering_cost', 'mean') |   ('ordering_cost', 'std') |   ('shortage_cost', 'mean') |   ('shortage_cost', 'std') |   ('total_cost', 'mean') |   ('total_cost', 'std') |
+|:--------------------------|------------------------:|-----------------------:|----------------------------------:|---------------------------------:|---------------------------------:|--------------------------------:|-----------------------------:|----------------------------:|----------------------------:|---------------------------:|---------------------------:|--------------------------:|----------------------------:|---------------------------:|----------------------------:|---------------------------:|-------------------------:|------------------------:|
+| ('det3', 'fc_emp')        |                  0.9964 |               nan      |                            0.9820 |                         nan      |                           0.0047 |                        nan      |                  445411.5023 |                    nan      |                    872.3259 |                   nan      |               2092779.5159 |                  nan      |                1029900.0000 |                   nan      |                 445411.5023 |                   nan      |             3568091.0182 |                nan      |
+| ('det3', 'fc_emp_RS')     |                  0.9976 |               nan      |                            0.9781 |                         nan      |                           0.0075 |                        nan      |                  295992.3804 |                    nan      |                   1951.4461 |                   nan      |               4681675.2393 |                  nan      |                1116980.0000 |                   nan      |                 295992.3804 |                   nan      |             6094647.6196 |                nan      |
+| ('det3', 'fc_normal')     |                  0.9911 |               nan      |                            0.9581 |                         nan      |                           0.0104 |                        nan      |                 1119420.1937 |                    nan      |                    678.7037 |                   nan      |               1628264.5527 |                  nan      |                1030360.0000 |                   nan      |                1119420.1937 |                   nan      |             3778044.7464 |                nan      |
+| ('det3', 'static')        |                  0.9824 |               nan      |                            0.9282 |                         nan      |                           0.0186 |                        nan      |                 2202350.7339 |                    nan      |                    887.8078 |                   nan      |               2129921.9070 |                  nan      |                1032860.0000 |                   nan      |                2202350.7339 |                   nan      |             5365132.6409 |                nan      |
+| ('det3', 'static_RS')     |                  0.9913 |               nan      |                            0.9256 |                         nan      |                           0.0290 |                        nan      |                 1090796.6171 |                    nan      |                   1903.1321 |                   nan      |               4565766.0466 |                  nan      |                1147820.0000 |                   nan      |                1090796.6171 |                   nan      |             6804382.6637 |                nan      |
+| ('skew', 'fc_emp')        |                  0.9574 |                 0.0011 |                            0.8655 |                           0.0016 |                           0.0369 |                          0.0004 |                 5332829.5309 |                 132049.4776 |                   1009.1370 |                     2.8684 |               2421000.3731 |                 6881.4954 |                 995620.0000 |                   646.9072 |                5332829.5309 |                132049.4776 |             8749449.9040 |             131204.7443 |
+| ('skew', 'fc_emp_lt')     |                  0.9969 |                 0.0002 |                            0.9773 |                           0.0007 |                           0.0063 |                          0.0002 |                  391756.6092 |                  20551.1743 |                   2042.7800 |                     5.9189 |               4900792.6134 |                14199.9404 |                 996082.0000 |                   605.1226 |                 391756.6092 |                 20551.1743 |             6288631.2226 |              30090.3104 |
+| ('skew', 'fc_normal')     |                  0.9350 |                 0.0018 |                            0.8143 |                           0.0022 |                           0.0517 |                          0.0006 |                 8129673.6685 |                 219569.8169 |                    816.7456 |                     2.6071 |               1959438.0805 |                 6254.7417 |                 982386.0000 |                  1015.1760 |                8129673.6685 |                219569.8169 |            11071497.7489 |             216897.7876 |
+| ('skew', 'fc_normal_lt')  |                  0.9890 |                 0.0005 |                            0.9429 |                           0.0010 |                           0.0159 |                          0.0003 |                 1377731.4267 |                  60229.7244 |                   1473.1650 |                     5.2408 |               3534240.5731 |                12573.0335 |                1003172.0000 |                   705.9241 |                1377731.4267 |                 60229.7244 |             5915143.9999 |              57710.2763 |
+| ('skew', 'static')        |                  0.9463 |                 0.0012 |                            0.8396 |                           0.0018 |                           0.0470 |                          0.0006 |                 6718008.2617 |                 144051.8358 |                   1005.8397 |                     4.1986 |               2413089.9570 |                10072.6668 |                 995956.0000 |                   759.8713 |                6718008.2617 |                144051.8358 |            10127054.2187 |             137511.9818 |
+| ('skew', 'static_lt')     |                  0.9859 |                 0.0003 |                            0.9345 |                           0.0012 |                           0.0203 |                          0.0003 |                 1770327.9829 |                  35699.9968 |                   1599.6002 |                     5.3296 |               3837568.9092 |                12786.1451 |                1026170.0000 |                   605.6218 |                1770327.9829 |                 35699.9968 |             6634066.8922 |              36161.6869 |
+| ('unif1', 'fc_emp')       |                  0.9715 |                 0.0007 |                            0.8876 |                           0.0013 |                           0.0228 |                          0.0003 |                 3565907.8894 |                  90290.0610 |                    910.8341 |                     2.0225 |               2185163.8898 |                 4852.2230 |                1013646.0000 |                   495.4953 |                3565907.8894 |                 90290.0610 |             6764717.7792 |              85739.4593 |
+| ('unif1', 'fc_emp_RS')    |                  0.9958 |                 0.0002 |                            0.9658 |                           0.0005 |                           0.0113 |                          0.0002 |                  530450.1586 |                  27257.5142 |                   1953.3011 |                     3.5155 |               4686125.6804 |                 8433.9315 |                1116916.0000 |                    37.4759 |                 530450.1586 |                 27257.5142 |             6333491.8390 |              27101.0238 |
+| ('unif1', 'fc_emp_lt')    |                  0.9933 |                 0.0002 |                            0.9661 |                           0.0005 |                           0.0076 |                          0.0001 |                  843740.0987 |                  30174.3752 |                   1186.9356 |                     2.7049 |               2847553.5506 |                 6489.2272 |                1017370.0000 |                   391.6064 |                 843740.0987 |                 30174.3752 |             4708663.6494 |              29929.4361 |
+| ('unif1', 'fc_normal')    |                  0.9507 |                 0.0007 |                            0.8257 |                           0.0017 |                           0.0356 |                          0.0003 |                 6176032.2002 |                  92258.8318 |                    743.4825 |                     1.5454 |               1783674.0558 |                 3707.6173 |                1003496.0000 |                   499.0480 |                6176032.2002 |                 92258.8318 |             8963202.2560 |              90461.1483 |
+| ('unif1', 'fc_normal_lt') |                  0.9896 |                 0.0004 |                            0.9497 |                           0.0006 |                           0.0111 |                          0.0002 |                 1307541.3379 |                  45780.5948 |                   1097.6127 |                     2.9950 |               2633260.6280 |                 7185.1410 |                1012242.0000 |                   682.3131 |                1307541.3379 |                 45780.5948 |             4953043.9660 |              41104.7638 |
+| ('unif1', 'static')       |                  0.9575 |                 0.0007 |                            0.8509 |                           0.0020 |                           0.0342 |                          0.0004 |                 5312979.2802 |                  93036.4232 |                    927.4239 |                     2.2848 |               2224964.1161 |                 5481.4637 |                1013782.0000 |                   781.4204 |                5312979.2802 |                 93036.4232 |             8551725.3963 |              92666.5978 |
+| ('unif1', 'static_RS')    |                  0.9865 |                 0.0002 |                            0.9106 |                           0.0005 |                           0.0353 |                          0.0002 |                 1688279.7953 |                  26838.5921 |                   1909.6937 |                     3.8140 |               4581508.0505 |                 9150.0396 |                1147714.0000 |                   100.6865 |                1688279.7953 |                 26838.5921 |             7417501.8458 |              31523.0756 |
+| ('unif1', 'static_lt')    |                  0.9834 |                 0.0004 |                            0.9318 |                           0.0007 |                           0.0172 |                          0.0002 |                 2075764.5348 |                  47016.2225 |                   1231.7446 |                     2.4057 |               2955053.7911 |                 5771.4806 |                1029284.0000 |                   376.1560 |                2075764.5348 |                 47016.2225 |             6060102.3259 |              44538.9844 |
+| ('unif2', 'fc_emp')       |                  0.9472 |                 0.0010 |                            0.8219 |                           0.0018 |                           0.0404 |                          0.0004 |                 6608053.6626 |                 122912.1600 |                    948.5552 |                     3.4153 |               2275659.7453 |                 8193.4621 |                 991122.0000 |                   603.6518 |                6608053.6626 |                122912.1600 |             9874835.4079 |             117489.0363 |
+| ('unif2', 'fc_emp_lt')    |                  0.9938 |                 0.0003 |                            0.9641 |                           0.0008 |                           0.0080 |                          0.0002 |                  773835.1700 |                  36849.6817 |                   1581.7020 |                     5.1457 |               3794629.7270 |                12345.0449 |                1000852.0000 |                   957.8773 |                 773835.1700 |                 36849.6817 |             5569316.8970 |              38147.5351 |
+| ('unif2', 'fc_normal')    |                  0.9228 |                 0.0013 |                            0.7631 |                           0.0022 |                           0.0557 |                          0.0004 |                 9666228.5126 |                 156711.2427 |                    787.6228 |                     3.5322 |               1889570.0976 |                 8473.9460 |                 976318.0000 |                   710.0203 |                9666228.5126 |                156711.2427 |            12532116.6102 |             153103.8355 |
+| ('unif2', 'fc_normal_lt') |                  0.9921 |                 0.0003 |                            0.9546 |                           0.0008 |                           0.0103 |                          0.0002 |                  992522.7540 |                  32731.0373 |                   1538.2691 |                     4.6523 |               3690430.7103 |                11161.2843 |                 994562.0000 |                   486.3880 |                 992522.7540 |                 32731.0373 |             5677515.4643 |              31917.8427 |
+| ('unif2', 'static')       |                  0.9377 |                 0.0006 |                            0.8009 |                           0.0010 |                           0.0498 |                          0.0004 |                 7792460.4606 |                  76376.9348 |                    958.2180 |                     4.2934 |               2298841.7107 |                10300.1745 |                 993294.0000 |                   659.0262 |                7792460.4606 |                 76376.9348 |            11084596.1713 |              77525.3169 |
+| ('unif2', 'static_lt')    |                  0.9892 |                 0.0002 |                            0.9466 |                           0.0008 |                           0.0148 |                          0.0003 |                 1349938.0293 |                  29605.3210 |                   1643.0908 |                     3.4686 |               3941906.2958 |                 8321.5171 |                1031334.0000 |                   277.2965 |                1349938.0293 |                 29605.3210 |             6323178.3251 |              27788.5910 |
 
-| policy       |   ('fill_rate', 'mean') |   ('fill_rate', 'std') |   ('cycle_service_level', 'mean') |   ('cycle_service_level', 'std') |   ('avg_inventory', 'mean') |   ('avg_inventory', 'std') |   ('total_cost', 'mean') |   ('total_cost', 'std') |
-|:-------------|------------------------:|-----------------------:|----------------------------------:|---------------------------------:|----------------------------:|---------------------------:|-------------------------:|------------------------:|
-| fc_empirical |                  0.9678 |                 0.0005 |                            0.875  |                           0.0005 |                     862.607 |                     2.7245 |              7.10862e+06 |                 65636.5 |
-| fc_normal    |                  0.9499 |                 0.0012 |                            0.8253 |                           0.0013 |                     742.626 |                     1.3451 |              9.05341e+06 |                145002   |
-| static       |                  0.9574 |                 0.0005 |                            0.8507 |                           0.0012 |                     927.665 |                     2.1365 |              8.56651e+06 |                 67261   |
+## 5. Cost-optimal operating points (each policy at its own cost-minimising grid CSL; shortage cost p varied)
 
-**Failure case.** When lead times vary and the policy ignores it, `fc_normal` drops below the static rule in fill rate and cycle service, because its tighter safety stock leaves no buffer for late deliveries. `fc_empirical` stays best but far below its 0.95 target. Lead-time variability must be modelled explicitly (σ_L term), which is listed as remaining work.
+|   shortage_cost | scenario   | policy       |     min_cost |   best_csl |   fill_at_best |   inv_at_best |
+|----------------:|:-----------|:-------------|-------------:|-----------:|---------------:|--------------:|
+|           0.250 | det3       | fc_emp       |  2873947.804 |      0.800 |          0.988 |       618.304 |
+|           0.250 | det3       | fc_normal    |  2897309.928 |      0.850 |          0.984 |       565.166 |
+|           0.250 | det3       | static       |  3684620.957 |      0.930 |          0.980 |       840.446 |
+|           0.250 | det3       | fc_emp_RS    |  4869320.290 |      0.600 |          0.990 |      1427.553 |
+|           0.250 | det3       | static_RS    |  5080776.536 |      0.600 |          0.973 |      1288.548 |
+|           0.250 | skew       | fc_emp_lt    |  4514988.342 |      0.800 |          0.972 |      1096.444 |
+|           0.250 | skew       | fc_normal_lt |  4542910.722 |      0.850 |          0.970 |      1083.626 |
+|           0.250 | skew       | fc_normal    |  4725830.777 |      0.995 |          0.957 |       998.219 |
+|           0.250 | skew       | fc_emp       |  4744051.212 |      0.970 |          0.960 |      1034.410 |
+|           0.250 | skew       | static_lt    |  4903849.896 |      0.850 |          0.966 |      1177.269 |
+|           0.250 | skew       | static       |  4978818.838 |      0.990 |          0.963 |      1174.496 |
+|           0.250 | unif1      | fc_emp_lt    |  3873979.300 |      0.850 |          0.983 |       964.405 |
+|           0.250 | unif1      | fc_normal_lt |  3898619.856 |      0.900 |          0.981 |       953.355 |
+|           0.250 | unif1      | fc_normal    |  4056302.697 |      0.995 |          0.972 |       905.710 |
+|           0.250 | unif1      | fc_emp       |  4083269.568 |      0.940 |          0.970 |       891.391 |
+|           0.250 | unif1      | static_lt    |  4400891.891 |      0.900 |          0.973 |      1056.982 |
+|           0.250 | unif1      | static       |  4450604.152 |      0.990 |          0.974 |      1086.361 |
+|           0.250 | unif1      | fc_emp_RS    |  5192170.288 |      0.600 |          0.981 |      1443.825 |
+|           0.250 | unif1      | static_RS    |  5652392.838 |      0.700 |          0.965 |      1425.185 |
+|           0.250 | unif2      | fc_normal_lt |  4525982.413 |      0.850 |          0.973 |      1122.544 |
+|           0.250 | unif2      | fc_emp_lt    |  4527442.840 |      0.800 |          0.980 |      1216.603 |
+|           0.250 | unif2      | fc_emp       |  4811926.285 |      0.990 |          0.962 |      1087.992 |
+|           0.250 | unif2      | static_lt    |  4831337.051 |      0.850 |          0.970 |      1199.754 |
+|           0.250 | unif2      | fc_normal    |  4872602.515 |      0.995 |          0.949 |       943.811 |
+|           0.250 | unif2      | static       |  4952686.408 |      0.995 |          0.966 |      1200.213 |
+|           1.000 | det3       | fc_emp       |  3548135.405 |      0.930 |          0.995 |       803.950 |
+|           1.000 | det3       | fc_normal    |  3572489.538 |      0.990 |          0.995 |       817.638 |
+|           1.000 | det3       | static       |  4763774.021 |      0.995 |          0.993 |      1162.544 |
+|           1.000 | det3       | fc_emp_RS    |  5730476.896 |      0.800 |          0.994 |      1627.786 |
+|           1.000 | det3       | static_RS    |  6750664.175 |      0.900 |          0.989 |      1737.298 |
+|           1.000 | skew       | fc_emp_lt    |  5821386.374 |      0.900 |          0.991 |      1531.338 |
+|           1.000 | skew       | fc_normal_lt |  5853557.533 |      0.970 |          0.992 |      1612.037 |
+|           1.000 | skew       | static_lt    |  6552357.337 |      0.970 |          0.990 |      1770.984 |
+|           1.000 | skew       | fc_emp       |  7732050.229 |      0.995 |          0.968 |      1156.105 |
+|           1.000 | skew       | static       |  7777184.083 |      0.995 |          0.971 |      1283.077 |
+|           1.000 | skew       | fc_normal    |  8721452.358 |      0.995 |          0.957 |       998.219 |
+|           1.000 | unif1      | fc_emp_lt    |  4690873.565 |      0.970 |          0.995 |      1274.733 |
+|           1.000 | unif1      | fc_normal_lt |  4753108.332 |      0.980 |          0.995 |      1273.199 |
+|           1.000 | unif1      | static_lt    |  5708510.745 |      0.990 |          0.992 |      1517.897 |
+|           1.000 | unif1      | fc_emp       |  5811428.461 |      0.995 |          0.982 |      1057.307 |
+|           1.000 | unif1      | fc_emp_RS    |  6244267.704 |      0.900 |          0.994 |      1806.151 |
+|           1.000 | unif1      | static       |  6323642.988 |      0.995 |          0.980 |      1178.745 |
+|           1.000 | unif1      | fc_normal    |  6652112.961 |      0.995 |          0.972 |       905.710 |
+|           1.000 | unif1      | static_RS    |  7377538.509 |      0.970 |          0.989 |      2024.463 |
+|           1.000 | unif2      | fc_emp_lt    |  5567079.161 |      0.950 |          0.994 |      1575.839 |
+|           1.000 | unif2      | fc_normal_lt |  5677515.464 |      0.950 |          0.992 |      1538.269 |
+|           1.000 | unif2      | static_lt    |  6323178.325 |      0.950 |          0.989 |      1643.091 |
+|           1.000 | unif2      | static       |  8123251.588 |      0.995 |          0.966 |      1200.213 |
+|           1.000 | unif2      | fc_emp       |  8407217.858 |      0.995 |          0.962 |      1088.721 |
+|           1.000 | unif2      | fc_normal    |  9709836.415 |      0.995 |          0.949 |       943.811 |
+|           4.000 | det3       | fc_emp       |  4665120.254 |      0.995 |          0.998 |      1034.868 |
+|           4.000 | det3       | fc_normal    |  5027407.055 |      0.995 |          0.996 |       869.163 |
+|           4.000 | det3       | fc_emp_RS    |  6982624.761 |      0.950 |          0.998 |      1951.446 |
+|           4.000 | det3       | static       |  7573988.306 |      0.995 |          0.993 |      1162.544 |
+|           4.000 | det3       | static_RS    |  9124334.688 |      0.995 |          0.995 |      2335.973 |
+|           4.000 | skew       | fc_emp_lt    |  7335120.360 |      0.980 |          0.998 |      2224.555 |
+|           4.000 | skew       | fc_normal_lt |  7371969.582 |      0.995 |          0.997 |      2099.363 |
+|           4.000 | skew       | static_lt    |  8849099.443 |      0.995 |          0.995 |      2288.404 |
+|           4.000 | skew       | static       | 18828057.714 |      0.995 |          0.971 |      1283.077 |
+|           4.000 | skew       | fc_emp       | 19598263.880 |      0.995 |          0.968 |      1156.105 |
+|           4.000 | skew       | fc_normal    | 24703938.684 |      0.995 |          0.957 |       998.219 |
+|           4.000 | unif1      | fc_emp_lt    |  5711662.401 |      0.995 |          0.998 |      1519.372 |
+|           4.000 | unif1      | fc_normal_lt |  5987978.359 |      0.995 |          0.997 |      1519.534 |
+|           4.000 | unif1      | fc_emp_RS    |  7602582.058 |      0.990 |          0.997 |      2161.764 |
+|           4.000 | unif1      | static_lt    |  7926729.686 |      0.995 |          0.994 |      1701.758 |
+|           4.000 | unif1      | static_RS    | 10038476.442 |      0.995 |          0.993 |      2336.903 |
+|           4.000 | unif1      | fc_emp       | 12576227.078 |      0.995 |          0.982 |      1057.307 |
+|           4.000 | unif1      | static       | 13720552.993 |      0.995 |          0.980 |      1178.745 |
+|           4.000 | unif1      | fc_normal    | 17035354.017 |      0.995 |          0.972 |       905.710 |
+|           4.000 | unif2      | fc_emp_lt    |  6700983.544 |      0.995 |          0.998 |      1902.381 |
+|           4.000 | unif2      | fc_normal_lt |  7121668.641 |      0.990 |          0.998 |      2033.096 |
+|           4.000 | unif2      | static_lt    |  8515379.666 |      0.993 |          0.996 |      2262.213 |
+|           4.000 | unif2      | static       | 20805512.310 |      0.995 |          0.966 |      1200.213 |
+|           4.000 | unif2      | fc_emp       | 22785697.303 |      0.995 |          0.962 |      1088.948 |
+|           4.000 | unif2      | fc_normal    | 29058772.015 |      0.995 |          0.949 |       943.811 |
 
-## S5 — Shortage cost sensitivity (CSL 0.95)
+Periodic review (R = 4 days, order-up-to) needs more inventory than continuous review for the same service. That is expected, because it protects over L + R instead of L. It is reported as a baseline, not as a proposed policy.
 
-| policy       |   shortage_cost |   fill_rate |   avg_inventory |    total_cost |
-|:-------------|----------------:|------------:|----------------:|--------------:|
-| static       |     550591.0751 |      0.9824 |        887.8105 |  3713359.5958 |
-| fc_normal    |     279855.0484 |      0.9911 |        678.7037 |  2938479.6012 |
-| fc_empirical |     132462.6129 |      0.9958 |        821.7523 |  3135512.0875 |
-| static       |    8809457.2016 |      0.9824 |        887.8105 | 11972225.7223 |
-| fc_normal    |    4477680.7747 |      0.9911 |        678.7037 |  7136305.3275 |
-| fc_empirical |    2119401.8071 |      0.9958 |        821.7523 |  5122451.2816 |
+## 6. Sensitivity to lead-time assumptions (policy believes `assumed`, truth is `scenario`, CSL 0.95)
 
-## S6 — Stockout-risk prediction (simulated labels, k = 7 days)
+|                                    |   ('fill_rate', 'mean') |   ('fill_rate', 'std') |   ('cycle_service_level', 'mean') |   ('cycle_service_level', 'std') |   ('avg_inventory', 'mean') |   ('avg_inventory', 'std') |   ('total_cost', 'mean') |   ('total_cost', 'std') |
+|:-----------------------------------|------------------------:|-----------------------:|----------------------------------:|---------------------------------:|----------------------------:|---------------------------:|-------------------------:|------------------------:|
+| ('skew', 'det3', 'fc_emp_lt')      |                  0.8915 |                 0.0020 |                            0.7523 |                           0.0013 |                    670.1773 |                     2.1388 |            16136378.4675 |             250218.9720 |
+| ('skew', 'det3', 'fc_normal_lt')   |                  0.8578 |                 0.0019 |                            0.6995 |                           0.0019 |                    538.2027 |                     1.5930 |            20015114.8968 |             244084.8670 |
+| ('skew', 'det3', 'static_lt')      |                  0.8789 |                 0.0015 |                            0.7223 |                           0.0016 |                    685.2838 |                     1.9082 |            17744317.7456 |             185184.4220 |
+| ('skew', 'unif1', 'fc_emp_lt')     |                  0.9431 |                 0.0014 |                            0.8292 |                           0.0015 |                    877.5107 |                     2.7839 |            10194029.6787 |             173074.4277 |
+| ('skew', 'unif1', 'fc_normal_lt')  |                  0.9329 |                 0.0018 |                            0.8047 |                           0.0028 |                    805.0656 |                     3.2729 |            11292690.5976 |             216829.1560 |
+| ('skew', 'unif1', 'static_lt')     |                  0.9351 |                 0.0017 |                            0.8121 |                           0.0011 |                    917.7702 |                     4.4237 |            11307888.8617 |             203302.4799 |
+| ('unif1', 'unif2', 'fc_emp_lt')    |                  0.9976 |                 0.0001 |                            0.9881 |                           0.0002 |                   1575.1811 |                     2.9985 |             5087997.4110 |              22879.1405 |
+| ('unif1', 'unif2', 'fc_normal_lt') |                  0.9966 |                 0.0002 |                            0.9817 |                           0.0003 |                   1530.5537 |                     3.5839 |             5095147.8265 |              25861.8951 |
+| ('unif1', 'unif2', 'static_lt')    |                  0.9923 |                 0.0002 |                            0.9635 |                           0.0003 |                   1638.9560 |                     2.2456 |             5930528.3317 |              25653.9659 |
+| ('unif2', 'unif1', 'fc_emp_lt')    |                  0.9797 |                 0.0004 |                            0.9071 |                           0.0012 |                   1208.4810 |                     4.2394 |             6445312.8704 |              53758.3817 |
+| ('unif2', 'unif1', 'fc_normal_lt') |                  0.9736 |                 0.0007 |                            0.8854 |                           0.0014 |                   1123.4453 |                     3.9519 |             6995600.8763 |              77373.9446 |
+| ('unif2', 'unif1', 'static_lt')    |                  0.9732 |                 0.0009 |                            0.8891 |                           0.0018 |                   1247.4069 |                     3.9932 |             7371814.4199 |             108140.7986 |
 
-| protocol                        | model         |   n_features |   test_prevalence |   PR_AUC |   ROC_AUC |     F1 |   threshold |   Brier |    ECE |
-|:--------------------------------|:--------------|-------------:|------------------:|---------:|----------:|-------:|------------:|--------:|-------:|
-| chronological                   | logistic      |           16 |            0.0406 |   0.0890 |    0.7082 | 0.1445 |      0.0700 |  0.0383 | 0.0089 |
-| chronological                   | random_forest |           16 |            0.0406 |   0.1123 |    0.7237 | 0.1539 |      0.1300 |  0.0381 | 0.0122 |
-| chronological                   | xgboost       |           16 |            0.0406 |   0.1077 |    0.7277 | 0.1506 |      0.1100 |  0.0385 | 0.0092 |
-| chronological_no_forecast_feats | logistic      |           13 |            0.0406 |   0.0852 |    0.7019 | 0.1117 |      0.1000 |  0.0384 | 0.0096 |
-| chronological_no_forecast_feats | random_forest |           13 |            0.0406 |   0.1073 |    0.7158 | 0.1408 |      0.1500 |  0.0383 | 0.0123 |
-| chronological_no_forecast_feats | xgboost       |           13 |            0.0406 |   0.0997 |    0.7161 | 0.1470 |      0.1200 |  0.0389 | 0.0109 |
-| unseen_skus                     | logistic      |           16 |            0.0453 |   0.0868 |    0.6655 | 0.1321 |      0.0700 |  0.0426 | 0.0071 |
-| unseen_skus                     | random_forest |           16 |            0.0453 |   0.1143 |    0.6892 | 0.1228 |      0.1200 |  0.0429 | 0.0132 |
-| unseen_skus                     | xgboost       |           16 |            0.0453 |   0.1039 |    0.7046 | 0.1408 |      0.1200 |  0.0436 | 0.0173 |
+Under-stating lead-time variability (assuming det3 or unif1 when the truth is skewed) costs far more than over-stating it.
 
-![risk shap](figures/risk_shap.png)
+## 7. Does a better forecast give a better decision? (iso-fill-rate, mean over seeds)
 
-Reading: the models rank risk better than chance (PR-AUC about 2.5–2.8× prevalence, ROC-AUC ≈ 0.70–0.73) and are well calibrated (ECE ≈ 0.01), but discrimination is modest and F1 is low. Forecast-derived features add a small PR-AUC gain. One plausible explanation, **not yet tested**: the trajectory already comes from a forecast-aware policy, so the remaining stockouts are mostly unforecastable demand spikes. A planned check is to train the same models on the static-policy trajectory. SHAP shows association with the simulated label, not causal drivers of real stockouts.
+|                                 |   ('avg_inventory', 'seasonal_ma') |   ('avg_inventory', 'xgboost') |   ('total_cost', 'seasonal_ma') |   ('total_cost', 'xgboost') |
+|:--------------------------------|-----------------------------------:|-------------------------------:|--------------------------------:|----------------------------:|
+| ('det3', 'fc_emp', 0.97)        |                           nan      |                       nan      |                        nan      |                    nan      |
+| ('det3', 'fc_emp', 0.98)        |                           576.0000 |                       530.9000 |                    4910448.9000 |                4799596.5000 |
+| ('det3', 'fc_emp', 0.99)        |                           742.4000 |                       647.3000 |                    4064158.8000 |                3832467.9000 |
+| ('det3', 'fc_normal', 0.97)     |                           nan      |                       470.2000 |                        nan      |                5901511.7000 |
+| ('det3', 'fc_normal', 0.98)     |                           549.5000 |                       537.1000 |                    4847633.2000 |                4816964.9000 |
+| ('det3', 'fc_normal', 0.99)     |                           708.6000 |                       658.0000 |                    3983382.5000 |                3859962.6000 |
+| ('unif1', 'fc_emp', 0.97)       |                           nan      |                       890.9000 |                        nan      |                6904819.2000 |
+| ('unif1', 'fc_emp', 0.98)       |                           nan      |                      1028.4000 |                        nan      |                5988816.3000 |
+| ('unif1', 'fc_emp', 0.99)       |                           nan      |                       nan      |                        nan      |                    nan      |
+| ('unif1', 'fc_emp_lt', 0.97)    |                           890.0000 |                       840.6000 |                    6894067.9000 |                6774469.8000 |
+| ('unif1', 'fc_emp_lt', 0.98)    |                           990.2000 |                       934.5000 |                    5889353.8000 |                5754673.4000 |
+| ('unif1', 'fc_emp_lt', 0.99)    |                          1180.5000 |                      1090.2000 |                    5100887.8000 |                4882261.7000 |
+| ('unif1', 'fc_normal', 0.97)    |                           nan      |                       883.4000 |                        nan      |                6890521.2000 |
+| ('unif1', 'fc_normal', 0.98)    |                           nan      |                       nan      |                        nan      |                    nan      |
+| ('unif1', 'fc_normal', 0.99)    |                           nan      |                       nan      |                        nan      |                    nan      |
+| ('unif1', 'fc_normal_lt', 0.97) |                           878.9000 |                       845.2000 |                    6871573.8000 |                6788517.1000 |
+| ('unif1', 'fc_normal_lt', 0.98) |                           979.4000 |                       944.1000 |                    5865719.0000 |                5778655.8000 |
+| ('unif1', 'fc_normal_lt', 0.99) |                          1167.4000 |                      1111.3000 |                    5066543.5000 |                4929853.5000 |
+
+XGBoost < seasonal MA in inventory for 10 of 10 comparable cells (reduction 2.3%–12.8%) and in total cost for 10 of 10 (reduction 0.6%–5.7%). At equal achieved fill rate, the better forecast therefore gives a modest but consistent decision gain. This **revises** the v0.2 reading ("mixed"), which compared at equal nominal target and so mixed service and cost differences.
+
+## 8. Stockout-risk prediction (simulated labels; test days 171+; thresholds fixed on validation days)
+
+| scenario   | trajectory   | model                       |   prevalence_test |   PR_AUC |   ROC_AUC |   precision |   recall |     F1 |   threshold |   alert_rate |    Brier |      ECE |
+|:-----------|:-------------|:----------------------------|------------------:|---------:|----------:|------------:|---------:|-------:|------------:|-------------:|---------:|---------:|
+| det3       | static       | logistic                    |            0.1168 |   0.5138 |    0.8563 |      0.4742 |   0.4837 | 0.4789 |      0.2241 |       0.1191 |   0.0774 |   0.0225 |
+| det3       | static       | random_forest               |            0.1168 |   0.5650 |    0.8855 |      0.4447 |   0.6247 | 0.5196 |      0.2646 |       0.1640 |   0.0726 |   0.0174 |
+| det3       | static       | xgboost                     |            0.1168 |   0.5832 |    0.8890 |      0.4798 |   0.6329 | 0.5458 |      0.2721 |       0.1540 |   0.0706 |   0.0131 |
+| det3       | static       | heuristic_neg_days_of_cover |            0.1168 |   0.3037 |    0.7855 |      0.2781 |   0.5008 | 0.3576 |     -1.6730 |       0.2103 | nan      | nan      |
+| det3       | fc_emp       | logistic                    |            0.0369 |   0.0775 |    0.7084 |      0.1028 |   0.1316 | 0.1154 |      0.0837 |       0.0473 |   0.0351 |   0.0089 |
+| det3       | fc_emp       | random_forest               |            0.0369 |   0.1034 |    0.7256 |      0.1019 |   0.2724 | 0.1483 |      0.1100 |       0.0987 |   0.0349 |   0.0113 |
+| det3       | fc_emp       | xgboost                     |            0.0369 |   0.0987 |    0.7270 |      0.0986 |   0.2937 | 0.1476 |      0.0998 |       0.1100 |   0.0353 |   0.0090 |
+| det3       | fc_emp       | heuristic_neg_days_of_cover |            0.0369 |   0.0831 |    0.6954 |      0.0749 |   0.3099 | 0.1206 |     -1.2790 |       0.1528 | nan      | nan      |
+| unif1      | static_lt    | logistic                    |            0.1122 |   0.4736 |    0.8513 |      0.3855 |   0.5595 | 0.4565 |      0.1824 |       0.1629 |   0.0778 |   0.0220 |
+| unif1      | static_lt    | random_forest               |            0.1122 |   0.5246 |    0.8757 |      0.4138 |   0.6108 | 0.4933 |      0.2491 |       0.1657 |   0.0734 |   0.0200 |
+| unif1      | static_lt    | xgboost                     |            0.1122 |   0.5162 |    0.8723 |      0.4136 |   0.5984 | 0.4891 |      0.2453 |       0.1624 |   0.0735 |   0.0105 |
+| unif1      | static_lt    | heuristic_neg_days_of_cover |            0.1122 |   0.3149 |    0.7977 |      0.2701 |   0.5565 | 0.3637 |     -2.3790 |       0.2312 | nan      | nan      |
+| unif1      | fc_emp_lt    | logistic                    |            0.0648 |   0.1459 |    0.7451 |      0.1641 |   0.2803 | 0.2070 |      0.1124 |       0.1106 |   0.0582 |   0.0120 |
+| unif1      | fc_emp_lt    | random_forest               |            0.0648 |   0.1799 |    0.7700 |      0.2029 |   0.2809 | 0.2356 |      0.1743 |       0.0896 |   0.0569 |   0.0082 |
+| unif1      | fc_emp_lt    | xgboost                     |            0.0648 |   0.1664 |    0.7650 |      0.1856 |   0.3092 | 0.2320 |      0.1621 |       0.1079 |   0.0578 |   0.0086 |
+| unif1      | fc_emp_lt    | heuristic_neg_days_of_cover |            0.0648 |   0.1555 |    0.7483 |      0.1570 |   0.4073 | 0.2267 |     -1.9888 |       0.1680 | nan      | nan      |
+
+`heuristic_neg_days_of_cover` is an untrained transparent score. Read the ML rows against it, not only against prevalence.
+
+### Spike analysis (XGBoost, test days)
+
+| scenario   | trajectory   |   n_test_pos |   share_pos_with_spike |   share_neg_with_spike |   recall_on_spike_pos |   recall_on_nonspike_pos |   fp_share_low_cover |
+|:-----------|:-------------|-------------:|-----------------------:|-----------------------:|----------------------:|-------------------------:|---------------------:|
+| det3       | static       |         6246 |                 0.2152 |                 0.0722 |                0.4390 |                   0.6860 |               0.7823 |
+| det3       | fc_emp       |         1975 |                 0.5205 |                 0.0723 |                0.2918 |                   0.2957 |               0.7204 |
+| unif1      | static_lt    |         6004 |                 0.2014 |                 0.0747 |                0.4367 |                   0.6392 |               0.7876 |
+| unif1      | fc_emp_lt    |         3464 |                 0.3389 |                 0.0716 |                0.2513 |                   0.3389 |               0.8019 |
+
+### Decision value: do alerts improve decisions? (expedite Q units with a 1-day lead time, fee 40, test days only)
+
+| scenario   | trajectory   | rule          |   lost_units |   fill_rate |   n_expedites |     holding |    ordering |    shortage |   expedite_fees |   total_cost |
+|:-----------|:-------------|:--------------|-------------:|------------:|--------------:|------------:|------------:|------------:|----------------:|-------------:|
+| det3       | static       | none          |  633391.4685 |      0.9806 |             0 | 538608.5389 | 272440.0000 | 633391.4685 |          0.0000 | 1444440.0074 |
+| det3       | static       | xgboost_alert |  523774.0815 |      0.9840 |          1777 | 635751.4829 | 239400.0000 | 523774.0815 |      71080.0000 | 1470005.5644 |
+| det3       | static       | heuristic     |  544329.9700 |      0.9833 |          3528 | 749265.2803 | 207200.0000 | 544329.9700 |     141120.0000 | 1641915.2503 |
+| det3       | static       | oracle        |  540691.8495 |      0.9835 |          1039 | 588047.9852 | 253820.0000 | 540691.8495 |      41560.0000 | 1424119.8346 |
+| det3       | fc_emp       | none          |  163066.1022 |      0.9950 |             0 | 474374.9364 | 277280.0000 | 163066.1022 |          0.0000 |  914721.0386 |
+| det3       | fc_emp       | xgboost_alert |  133566.2845 |      0.9959 |          1813 | 575764.5261 | 245300.0000 | 133566.2845 |      72520.0000 | 1027150.8106 |
+| det3       | fc_emp       | heuristic     |  128365.8693 |      0.9961 |          3684 | 697251.2740 | 210500.0000 | 128365.8693 |     147360.0000 | 1183477.1433 |
+| det3       | fc_emp       | oracle        |  131517.5172 |      0.9960 |           386 | 492460.8652 | 270540.0000 | 131517.5172 |      15440.0000 |  909958.3824 |
+| unif1      | static_lt    | none          |  708420.7965 |      0.9783 |             0 | 715098.3481 | 270800.0000 | 708420.7965 |          0.0000 | 1694319.1446 |
+| unif1      | static_lt    | xgboost_alert |  522769.7804 |      0.9840 |          2047 | 827067.1287 | 234160.0000 | 522769.7804 |      81880.0000 | 1665876.9091 |
+| unif1      | static_lt    | heuristic     |  484156.8699 |      0.9852 |          2965 | 890560.0329 | 218100.0000 | 484156.8699 |     118600.0000 | 1711416.9028 |
+| unif1      | static_lt    | oracle        |  518169.3213 |      0.9842 |          1049 | 762192.1714 | 253140.0000 | 518169.3213 |      41960.0000 | 1575461.4927 |
+| unif1      | fc_emp_lt    | none          |  283706.1557 |      0.9913 |             0 | 696973.2263 | 274180.0000 | 283706.1557 |          0.0000 | 1254859.3820 |
+| unif1      | fc_emp_lt    | xgboost_alert |  177941.4727 |      0.9946 |          1889 | 811162.8412 | 241740.0000 | 177941.4727 |      75560.0000 | 1306404.3139 |
+| unif1      | fc_emp_lt    | heuristic     |  136352.1836 |      0.9958 |          3080 | 887870.6473 | 220560.0000 | 136352.1836 |     123200.0000 | 1367982.8309 |
+| unif1      | fc_emp_lt    | oracle        |  212052.6897 |      0.9935 |           626 | 733374.1624 | 263540.0000 | 212052.6897 |      25040.0000 | 1234006.8522 |
+
+The oracle row is an upper bound (it knows future lost sales). The risk model was trained on the no-intervention trajectory, so deploying it changes the states it sees (feedback). Its decision value is therefore a one-shot estimate, not a converged policy.
+
+![trajectory](figures/v03_trajectory_example.png)
 
 ## Limitations
-Simulated inventory and costs; sales used as demand (censored by real stockouts); single echelon, no capacity or shelf-life; EOQ fixed over the window; risk results depend on the simulator and say nothing about real stockouts.
+- Simulated inventory, lead times and costs.
+- Sales are used as demand, but they are censored by real stockouts.
+- Single echelon; no capacity, budget or shelf-life limits.
+- The lead-time distribution is assumed known to the lead-time-aware rules.
+- Seeds vary lead times only, not demand.
+- EOQ is fixed over the window.
+- Risk labels inherit every simulator assumption and say nothing about real stockouts.

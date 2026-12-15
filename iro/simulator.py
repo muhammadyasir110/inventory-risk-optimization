@@ -34,7 +34,9 @@ class SimConfig:
     order_cost: float = 50.0  # per order
     shortage_cost: float = 1.0  # per lost unit
     lead_time_mean: int = 3
-    lead_time_jitter: int = 0  # L ~ U{mean - j, ..., mean + j}, floor 1
+    lead_time_jitter: int = 0  # L ~ U{mean - j, ..., mean + j}, floor 1 (ignored if lead_time_pmf is set)
+    lead_time_pmf: dict | None = None  # {days: probability}; overrides mean/jitter when given
+    expedite_cost: float = 0.0  # fixed fee per expedited order (decision-value experiments)
     initial_inventory: str | float = "s_plus_q"  # or a number of units
     warmup_days: int = 0  # excluded from KPIs
     seed: int = 42
@@ -53,14 +55,45 @@ class SimResult:
     lost: np.ndarray
     orders: np.ndarray  # [S, T] units ordered
     receipts: np.ndarray
+    expedited: np.ndarray  # [S, T] units expedited (1-day lead time)
     reorder_level: np.ndarray
     cycles: np.ndarray  # [S] completed replenishment cycles
     cycles_ok: np.ndarray  # [S] completed cycles without any lost sales
     config: dict
 
 
-def simulate(demand: np.ndarray, reorder_level: np.ndarray, order_qty, cfg: SimConfig) -> SimResult:
-    """demand: [S, T] non-negative; reorder_level: [S, T] or [S]; order_qty: [S] or scalar."""
+def lead_time_support(cfg: SimConfig) -> tuple[np.ndarray, np.ndarray]:
+    """Support and probabilities of the lead-time distribution implied by cfg."""
+    if cfg.lead_time_pmf:
+        k = np.array(sorted(cfg.lead_time_pmf), dtype=int)
+        p = np.array([cfg.lead_time_pmf[i] for i in k], dtype=float)
+        if (k < 1).any() or (p < 0).any() or not np.isclose(p.sum(), 1.0):
+            raise ValueError("lead_time_pmf needs integer days >= 1 and probabilities summing to 1")
+        return k, p
+    j = cfg.lead_time_jitter
+    k = np.maximum(np.arange(cfg.lead_time_mean - j, cfg.lead_time_mean + j + 1), 1)
+    return k, np.full(len(k), 1.0 / len(k))
+
+
+def lead_time_moments(cfg: SimConfig) -> tuple[float, float]:
+    k, p = lead_time_support(cfg)
+    m = float((k * p).sum())
+    return m, float(np.sqrt(((k - m) ** 2 * p).sum()))
+
+
+def simulate(demand: np.ndarray, reorder_level: np.ndarray, order_qty, cfg: SimConfig,
+             order_up_to: np.ndarray | None = None, review_period: int = 1, expedite_fn=None) -> SimResult:
+    """Daily lost-sales simulation.
+
+    Continuous review approximated daily, (s, nQ): pass reorder_level and order_qty.
+    Periodic review (R, S): pass order_up_to [S, T] and review_period R; on days t % R == 0 the
+    policy orders max(S_t - IP_t, 0); reorder_level/order_qty are then only used for the initial
+    stock (order_qty may be any positive scalar).
+    Lead times are drawn up-front as an [S, T] matrix from cfg.seed, so every policy run with the same
+    seed faces the same lead time for an order placed by SKU i on day t (common random numbers).
+    expedite_fn(t, state) -> units [S] (optional) places extra orders with a 1-day lead time and
+    a fixed fee cfg.expedite_cost each; state exposes the history up to and including day t.
+    """
     D = np.asarray(demand, dtype=float)
     if (D < 0).any() or np.isnan(D).any():
         raise ValueError("demand must be non-negative and finite")
@@ -71,8 +104,13 @@ def simulate(demand: np.ndarray, reorder_level: np.ndarray, order_qty, cfg: SimC
     if (Q <= 0).any():
         raise ValueError("order quantity must be positive")
     rng = np.random.default_rng(cfg.seed)
-    Lmax = cfg.lead_time_mean + cfg.lead_time_jitter + 1
-    arrivals = np.zeros((Sn, T + Lmax + 1))
+    k_sup, p_sup = lead_time_support(cfg)
+    Lmat = rng.choice(k_sup, size=(Sn, T), p=p_sup) if len(k_sup) > 1 else np.full((Sn, T), int(k_sup[0]))
+    arrivals = np.zeros((Sn, T + int(k_sup.max()) + 2))
+    if order_up_to is not None:
+        S_up = np.broadcast_to(np.asarray(order_up_to, dtype=float), (Sn, T))
+        if review_period < 1:
+            raise ValueError("review_period must be >= 1")
 
     if isinstance(cfg.initial_inventory, str):
         oh = np.maximum(s[:, 0], 0) + Q
@@ -80,7 +118,7 @@ def simulate(demand: np.ndarray, reorder_level: np.ndarray, order_qty, cfg: SimC
         oh = np.full(Sn, float(cfg.initial_inventory))
     pipeline = np.zeros(Sn)
 
-    out = {k: np.zeros((Sn, T)) for k in ("on_hand", "position", "sales", "lost", "orders", "receipts")}
+    out = {k: np.zeros((Sn, T)) for k in ("on_hand", "position", "sales", "lost", "orders", "receipts", "expedited")}
     cycle_bad = np.zeros(Sn, bool)
     cycles = np.zeros(Sn, int)
     cycles_ok = np.zeros(Sn, int)
@@ -100,16 +138,24 @@ def simulate(demand: np.ndarray, reorder_level: np.ndarray, order_qty, cfg: SimC
         oh = oh - sales
         cycle_bad |= lost > 1e-9
         ip = oh + pipeline
-        need = ip <= s[:, t]
-        n = np.where(need, np.floor((s[:, t] - ip) / Q) + 1, 0)
-        qty = n * Q
+        if order_up_to is None:
+            need = ip <= s[:, t]
+            n = np.where(need, np.floor((s[:, t] - ip) / Q) + 1, 0)
+            qty = n * Q
+        else:
+            qty = np.maximum(S_up[:, t] - ip, 0.0) if t % review_period == 0 else np.zeros(Sn)
+            need = qty > 0
         if need.any():
-            L = np.full(Sn, cfg.lead_time_mean)
-            if cfg.lead_time_jitter:
-                L = L + rng.integers(-cfg.lead_time_jitter, cfg.lead_time_jitter + 1, size=Sn)
-            L = np.maximum(L, 1)
+            L = Lmat[:, t]
             np.add.at(arrivals, (rows[need], t + L[need]), qty[need])
             pipeline = pipeline + qty
+        if expedite_fn is not None:
+            state = {"t": t, "on_hand": oh, "pipeline": pipeline, "reorder_level": s, "Q": Q, "hist": out}
+            ex = np.maximum(np.asarray(expedite_fn(t, state), dtype=float), 0.0)
+            if (ex > 0).any():
+                arrivals[ex > 0, t + 1] += ex[ex > 0]
+                pipeline = pipeline + ex
+                out["expedited"][:, t] = ex
         out["on_hand"][:, t] = oh
         out["position"][:, t] = oh + pipeline
         out["sales"][:, t] = sales
@@ -134,7 +180,8 @@ def kpis(res: SimResult, cfg: SimConfig, per_sku: bool = False) -> dict:
     period_service     = fraction of SKU-days with no lost sales
     stockout_units     = total lost units (lost sales)
     avg_inventory      = mean end-of-day on hand
-    total_cost         = holding + ordering + shortage
+    stockout_frequency = 1 - period_service (share of SKU-days with any lost sale)
+    total_cost         = holding + ordering + shortage + expediting
     """
     w = slice(cfg.warmup_days, None)
     dem, sal, lost = res.demand[:, w], res.sales[:, w], res.lost[:, w]
@@ -144,6 +191,8 @@ def kpis(res: SimResult, cfg: SimConfig, per_sku: bool = False) -> dict:
     n_orders = (orders > 0).sum(axis=ax)
     order = cfg.order_cost * n_orders
     short = cfg.shortage_cost * lost.sum(axis=ax)
+    n_exp = (res.expedited[:, w] > 0).sum(axis=ax)
+    expd = cfg.expedite_cost * n_exp
     with np.errstate(invalid="ignore", divide="ignore"):
         fr = sal.sum(axis=ax) / dem.sum(axis=ax)
         csl = (res.cycles_ok.sum() / res.cycles.sum()) if not per_sku else res.cycles_ok / res.cycles
@@ -151,6 +200,7 @@ def kpis(res: SimResult, cfg: SimConfig, per_sku: bool = False) -> dict:
         "fill_rate": fr,
         "cycle_service_level": csl,
         "period_service": (lost <= 1e-9).mean(axis=ax),
+        "stockout_frequency": (lost > 1e-9).mean(axis=ax),
         "stockout_units": lost.sum(axis=ax),
         "lost_sales_share": 1 - fr,
         "avg_inventory": oh.mean(axis=ax),
@@ -158,5 +208,7 @@ def kpis(res: SimResult, cfg: SimConfig, per_sku: bool = False) -> dict:
         "holding_cost": hold,
         "ordering_cost": order,
         "shortage_cost": short,
-        "total_cost": hold + order + short,
+        "n_expedites": n_exp,
+        "expedite_cost": expd,
+        "total_cost": hold + order + short + expd,
     }
