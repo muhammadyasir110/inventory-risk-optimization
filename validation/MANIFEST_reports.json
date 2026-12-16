@@ -1,5 +1,5 @@
 {
- "reports/RESULTS.md": "c0c68cebb2fcde174aa8fb66fb3a5a1724790e1ba39ac3e618685db953095503",
+ "reports/RESULTS.md": "3698b70f83aa8a657d459bbd982c82559f517f1687a35ee99206d43be8c979fb",
  "reports/figures/policy_frontier.png": "1c0c3354ccc194cc8814d5ff1c23bdc0a1be883d0fb154788e557521449621dd",
  "reports/figures/risk_shap.png": "ca183c42cf6971a1a1fea40803b585c0a387c42bfebcd744a11abf65a9267e24",
  "reports/figures/v03_csl_calibration_skew.png": "a625114633250042fe11547785fde04fb8e7a0d5c92d64935b9a25f52b557b43",
@@ -12,6 +12,7 @@
  "reports/runs/v03_risk.json": "1a74512291e339603d9e373f9ebd95f56cd8a22f611fb0b1b8bc301eaf3730a2",
  "reports/runs/v04_bootstrap.json": "6b19c33fdca0d143b6a20db46c918f6066845a9f8302b09ba2a7d131d6d10b92",
  "reports/runs/v05_bootstrap.json": "184726cd675ec63dd839eaf8a341a87130a73f267d2ccd2ea32cbe4ca7eaedbc",
+ "reports/runs/v06_bootstrap.json": "0ca0cc5c5ff64b2a3871bef85bb999dce5a9bea98abbe021b5021987972f7690",
  "reports/s6_logistic_coefficients.csv": "f8a439def921db3ea1d0c359d638b3ff265eeaa7d888ed46483dba1ab06ec7ae",
  "reports/s6_risk_models.csv": "848d6b56e308c32cfa1aadadad07429d9c210e524eb40d07e3f73922af00df95",
  "reports/s6_shap_importance.csv": "7a73217d3d4f67f222bae1f16de2dc43288b4fc4b6e217816ac5d31660b1c93f",
@@ -29,5 +30,6 @@
  "reports/v04_bootstrap_iso_fill.csv": "9850689a3de5dddba57894cbe87c3d539ae733722c2e4c3aa544687e5f9b6a0c",
  "reports/v04_time_split_iso_fill.csv": "8b86486617d3e7ff4abe36a154f58cd9f541031c8da0ffdd3b70f31b20374238",
  "reports/v05_dependence_bootstrap.csv": "c20c8ccff3ff5153c6d9c86bb1a4a39fa5c143d6559484b2e1322e746cea8f73",
- "reports/v05_risk_pr_auc_ci.csv": "613ee57fa0f4d5fd07859d2f7e09d8459c505e37930f02da95fd0e2d1a4972f2"
+ "reports/v05_risk_pr_auc_ci.csv": "613ee57fa0f4d5fd07859d2f7e09d8459c505e37930f02da95fd0e2d1a4972f2",
+ "reports/v06_cost_and_source_bootstrap.csv": "a4aa9f0ba9ab57e8209f49558e9433506a343455702e856f07c1322132fc5585"
 }

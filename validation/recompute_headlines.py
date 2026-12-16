@@ -100,6 +100,25 @@ check("v05 iid scheme reproduces v0.4 within MC error (|diff| < 0.01 on limits)"
        - bs.sort_values(["scenario", "policy", "fill_target"]).set_index(["scenario", "policy", "fill_target"])
        .loc[list(map(tuple, dp[dp.scheme == "iid"][["scenario", "policy", "fill_target"]].values))][["boot_lo", "boot_hi"]].values).__abs__().max() < 0.01)
 
+d6 = pd.read_csv(R / "v06_cost_and_source_bootstrap.csv")
+check("v06 bootstrap has 10 contrasts x 2 targets x 2 metrics x 2 schemes", len(d6) == 80, f"{len(d6)} rows")
+for _, r in d6[(d6.scheme == "sf_week") & (d6.contrast == "policy_vs_static")].iterrows():
+    m = iso[(iso.scenario == r.scenario) & (iso.policy == r.policy) & (iso.fill_target == r.fill_target)]
+    col = "inventory_reduction" if r.metric == "inventory_reduction" else "cost_reduction"
+    check(f"v06 {r.metric} point = v0.3 iso-fill ({r.scenario} {r.policy} @ {r.fill_target})",
+          abs(r.point - m[col].iloc[0]) < 2e-3, f"{r.point:.4f} vs {m[col].iloc[0]:.4f}")
+fs = pd.read_csv(R / "v03_forecast_source_iso_fill.csv", header=[0, 1], index_col=[0, 1, 2])
+for _, r in d6[(d6.scheme == "sf_week") & (d6.contrast == "xgboost_vs_seasonal_ma_forecasts")].iterrows():
+    row = fs.loc[(r.scenario, r.policy, r.fill_target)]
+    k = "avg_inventory" if r.metric == "inventory_reduction" else "total_cost"
+    ref = 1 - row[(k, "xgboost")] / row[(k, "seasonal_ma")]
+    check(f"v06 forecast-source {r.metric} point = v0.3 ({r.scenario} {r.policy} @ {r.fill_target})",
+          abs(r.point - ref) < 2e-3, f"{r.point:.4f} vs {ref:.4f}")
+check("v06 intervals contain points", ((d6.lo <= d6.point) & (d6.point <= d6.hi)).all())
+check("v06 undefined replicates <= 6% in every cell", (d6.n_defined >= 940).all(), f"min {d6.n_defined.min()}")
+check("v06 headline cost interval (det3 fc_normal @0.99) excludes zero",
+      bool((d6.query("scheme=='sf_week' and scenario=='det3' and policy=='fc_normal' and fill_target==0.99 and metric=='cost_reduction' and contrast=='policy_vs_static'").lo > 0).all()))
+
 rc = pd.read_csv(R / "v05_risk_pr_auc_ci.csv")
 rm_ = pd.read_csv(R / "v03_risk_models.csv")
 for _, r in rc[rc.contrast == "PR-AUC"].iterrows():
@@ -108,7 +127,7 @@ for _, r in rc[rc.contrast == "PR-AUC"].iterrows():
           f"{r.point:.4f} vs {m.PR_AUC.iloc[0]:.4f}")
 check("v05 PR-AUC intervals contain points", ((rc.lo <= rc.point) & (rc.point <= rc.hi)).all())
 
-for f in ("v05_risk_pr_auc_ci.csv", "v05_dependence_bootstrap.csv", "v03_policy_runs.csv", "v03_risk_models.csv", "v03_risk_decision_value.csv", "v04_bootstrap_iso_fill.csv",
+for f in ("v06_cost_and_source_bootstrap.csv", "v05_risk_pr_auc_ci.csv", "v05_dependence_bootstrap.csv", "v03_policy_runs.csv", "v03_risk_models.csv", "v03_risk_decision_value.csv", "v04_bootstrap_iso_fill.csv",
           "v04_time_split_iso_fill.csv", "policies_all.csv", "s6_risk_models.csv"):
     d = pd.read_csv(R / f)
     lab = d["data_origin"].astype(str).str.lower() if "data_origin" in d else pd.Series(["<missing>"])

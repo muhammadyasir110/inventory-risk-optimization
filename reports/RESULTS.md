@@ -235,7 +235,7 @@ Under-stating lead-time variability (assuming det3 or unif1 when the truth is sk
 | ('unif1', 'fc_normal_lt', 0.98) |                           979.4000 |                       944.1000 |                    5865719.0000 |                5778655.8000 |
 | ('unif1', 'fc_normal_lt', 0.99) |                          1167.4000 |                      1111.3000 |                    5066543.5000 |                4929853.5000 |
 
-XGBoost < seasonal MA in inventory for 10 of 10 comparable cells (reduction 2.3%–12.8%) and in total cost for 10 of 10 (reduction 0.6%–5.7%). At equal achieved fill rate, the better forecast therefore gives a modest but consistent decision gain. This **revises** the v0.2 reading ("mixed"), which compared at equal nominal target and so mixed service and cost differences.
+XGBoost < seasonal MA in inventory for 10 of 10 comparable cells (reduction 2.3%–12.8%) and in total cost for 10 of 10 (reduction 0.6%–5.7%). At equal achieved fill rate, the better forecast gives a gain that is consistent in sign. **v0.6 update:** with the dependence-aware bootstrap (§10) 6 of 8 inventory intervals and 7 of 8 cost intervals include zero, so this gain is *not established*; the sentence "modest but consistent decision gain" is superseded. This **revises** the v0.2 reading ("mixed"), which compared at equal nominal target and so mixed service and cost differences.
 
 ## 8. Stockout-risk prediction (simulated labels; test days 171+; thresholds fixed on validation days)
 
@@ -435,3 +435,55 @@ Reading: on the static-policy trajectories every learned model beats the days-of
 - Units are store × family aggregates, not individual products; item-level intermittency is not represented.
 - EOQ is fixed over the window.
 - Risk labels inherit every simulator assumption and say nothing about real stockouts.
+
+## 10. v0.6: uncertainty for total cost and for the forecast-source contrast (simulated)
+
+`scripts/bootstrap_v06.py` reuses the v0.5 dependence-aware design (crossed store and family cluster weights × weekly block weights over days 63–210, one lead-time seed per replicate, B = 1000, extended CSL grid, iso-fill interpolation). Total cost is rebuilt per replicate from block sums as 0.01·on-hand + 20·orders + 1·lost units, which equals the simulator's `total_cost` (test `tests/test_v06.py`). Points reproduce the v0.3 tables (validation checks). Values in % (sf_week scheme; the i.i.d. scheme is in the CSV for reference only).
+
+| contrast                         | scenario   | policy       |   fill_target | metric              |   point |   lo |   hi |   share_positive |   n_defined |
+|:---------------------------------|:-----------|:-------------|--------------:|:--------------------|--------:|-----:|-----:|-----------------:|------------:|
+| policy_vs_static                 | det3       | fc_normal    |          0.98 | inventory_reduction |    36.6 | 24.4 | 44.3 |         1        |        1000 |
+| policy_vs_static                 | det3       | fc_normal    |          0.98 | cost_reduction      |    13.5 |  8.1 | 17.9 |         1        |        1000 |
+| policy_vs_static                 | det3       | fc_normal    |          0.99 | inventory_reduction |    37.9 | 26.4 | 45.5 |         1        |         953 |
+| policy_vs_static                 | det3       | fc_normal    |          0.99 | cost_reduction      |    20.1 | 12.4 | 25.8 |         1        |         953 |
+| policy_vs_static                 | det3       | fc_emp       |          0.98 | inventory_reduction |    37.3 | 25.4 | 45.7 |         1        |         998 |
+| policy_vs_static                 | det3       | fc_emp       |          0.98 | cost_reduction      |    13.8 |  8.4 | 18.4 |         1        |         998 |
+| policy_vs_static                 | det3       | fc_emp       |          0.99 | inventory_reduction |    38.9 | 27.6 | 46.7 |         1        |         947 |
+| policy_vs_static                 | det3       | fc_emp       |          0.99 | cost_reduction      |    20.6 | 13.3 | 27.1 |         1        |         947 |
+| policy_vs_static                 | unif1      | fc_normal_lt |          0.98 | inventory_reduction |    18.9 |  8.5 | 29.4 |         1        |        1000 |
+| policy_vs_static                 | unif1      | fc_normal_lt |          0.98 | cost_reduction      |     8.6 |  3.6 | 14.4 |         1        |        1000 |
+| policy_vs_static                 | unif1      | fc_normal_lt |          0.99 | inventory_reduction |    22.6 |  9.5 | 32.8 |         1        |         988 |
+| policy_vs_static                 | unif1      | fc_normal_lt |          0.99 | cost_reduction      |    14   |  5.6 | 21.2 |         1        |         988 |
+| policy_vs_static                 | unif1      | fc_emp_lt    |          0.98 | inventory_reduction |    19.7 |  9   | 29.3 |         0.999    |        1000 |
+| policy_vs_static                 | unif1      | fc_emp_lt    |          0.98 | cost_reduction      |     9   |  3.7 | 14.3 |         1        |        1000 |
+| policy_vs_static                 | unif1      | fc_emp_lt    |          0.99 | inventory_reduction |    24.1 | 11.1 | 32.9 |         1        |         989 |
+| policy_vs_static                 | unif1      | fc_emp_lt    |          0.99 | cost_reduction      |    14.8 |  6.2 | 21.3 |         1        |         989 |
+| policy_vs_static                 | skew       | fc_normal_lt |          0.98 | inventory_reduction |    13.4 |  3.5 | 23.5 |         0.998    |        1000 |
+| policy_vs_static                 | skew       | fc_normal_lt |          0.98 | cost_reduction      |     6.9 |  1.8 | 12.8 |         0.998    |        1000 |
+| policy_vs_static                 | skew       | fc_normal_lt |          0.99 | inventory_reduction |    14.9 |  3.2 | 28.1 |         0.996985 |         995 |
+| policy_vs_static                 | skew       | fc_normal_lt |          0.99 | cost_reduction      |    10.1 |  2.5 | 19.7 |         0.99799  |         995 |
+| policy_vs_static                 | skew       | fc_emp_lt    |          0.98 | inventory_reduction |    14.6 |  4.5 | 24.3 |         0.996    |        1000 |
+| policy_vs_static                 | skew       | fc_emp_lt    |          0.98 | cost_reduction      |     7.5 |  2.2 | 13.2 |         0.998    |        1000 |
+| policy_vs_static                 | skew       | fc_emp_lt    |          0.99 | inventory_reduction |    15.5 |  3.5 | 28.7 |         0.996994 |         998 |
+| policy_vs_static                 | skew       | fc_emp_lt    |          0.99 | cost_reduction      |    10.5 |  2.6 | 20.1 |         0.996994 |         998 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_normal    |          0.98 | inventory_reduction |     2.3 | -7.8 | 13.8 |         0.618619 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_normal    |          0.98 | cost_reduction      |     0.6 | -2.2 |  4.3 |         0.613614 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_normal    |          0.99 | inventory_reduction |     7.1 | -7.9 | 16.8 |         0.806    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_normal    |          0.99 | cost_reduction      |     3.1 | -3.3 |  7.7 |         0.792    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_emp       |          0.98 | inventory_reduction |     7.8 | -3.5 | 20   |         0.861862 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_emp       |          0.98 | cost_reduction      |     2.3 | -1.1 |  6.3 |         0.848849 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_emp       |          0.99 | inventory_reduction |    12.8 | -3.9 | 25.1 |         0.918919 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | det3       | fc_emp       |          0.99 | cost_reduction      |     5.7 | -1.7 | 12.1 |         0.913914 |         999 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_normal_lt |          0.98 | inventory_reduction |     3.6 | -2.1 |  8.8 |         0.884    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_normal_lt |          0.98 | cost_reduction      |     1.5 | -1   |  3.9 |         0.866    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_normal_lt |          0.99 | inventory_reduction |     4.8 | -2.1 | 10.9 |         0.886    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_normal_lt |          0.99 | cost_reduction      |     2.7 | -1.2 |  6.2 |         0.878    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_emp_lt    |          0.98 | inventory_reduction |     5.6 |  0.5 | 12   |         0.983    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_emp_lt    |          0.98 | cost_reduction      |     2.3 | -0   |  5.2 |         0.971    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_emp_lt    |          0.99 | inventory_reduction |     7.7 |  0.8 | 16.2 |         0.989    |        1000 |
+| xgboost_vs_seasonal_ma_forecasts | unif1      | fc_emp_lt    |          0.99 | cost_reduction      |     4.3 |  0.3 |  9.6 |         0.986    |        1000 |
+
+Reading:
+- **Cost.** The headline cost reduction (det3, normal rule, fill 0.99) is 20.1% with interval 12.4%–25.8%. All 12 policy-vs-static cost intervals exclude zero. These intervals cover demand and lead-time sampling only, not the cost parameters themselves, which are assumed.
+- **Forecast source.** XGBoost forecasts give lower inventory and cost than seasonal-MA forecasts in all 8 point estimates, but only 2 inventory intervals and 1 cost interval exclude zero, all for one policy, with no multiplicity adjustment. The contrast is therefore not established.
+- **Monte Carlo note.** For the headline inventory comparison this run gives 26.4%–45.5% against 25.8%–45.3% in v0.5; the difference comes from different bootstrap random draws. The reported headline interval stays the v0.5 one.

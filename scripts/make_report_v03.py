@@ -122,7 +122,7 @@ Under-stating lead-time variability (assuming det3 or unif1 when the truth is sk
 
 {md(src.round(1), True)}
 
-{src_txt} At equal achieved fill rate, the better forecast therefore gives a modest but consistent decision gain. This **revises** the v0.2 reading ("mixed"), which compared at equal nominal target and so mixed service and cost differences.
+{src_txt} At equal achieved fill rate, the better forecast gives a gain that is consistent in sign. **v0.6 update:** with the dependence-aware bootstrap (§10) 6 of 8 inventory intervals and 7 of 8 cost intervals include zero, so this gain is *not established*; the sentence "modest but consistent decision gain" is superseded. This **revises** the v0.2 reading ("mixed"), which compared at equal nominal target and so mixed service and cost differences.
 
 ## 8. Stockout-risk prediction (simulated labels; test days 171+; thresholds fixed on validation days)
 

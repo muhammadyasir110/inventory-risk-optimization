@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.0 — 2026-12-16 (statistical strengthening)
+- New `scripts/bootstrap_v06.py`: dependence-aware (store × family × week) intervals for total simulated cost and for the XGBoost-vs-seasonal-MA forecast-source contrast. Output `reports/v06_cost_and_source_bootstrap.csv`, RESULTS §10.
+- Claim 6 (cost 20.1%) upgraded from preliminary to verified: 95% interval 12.4%–25.8%; all 12 cost intervals exclude zero (under the assumed cost parameters only).
+- Claim 15 added: the forecast-source gain (2.3%–12.8% inventory) is **not established**; most intervals include zero. The v0.3 reading "modest but consistent decision gain" is superseded (claim 16).
+- Validation extended to 158 checks; tests extended to 44 (cost decomposition and v0.6 table).
+- Release tag v0.5.5 published on GitHub (owner-authorised web release, 2026-12-16).
+
 ## v0.5.5 — 2026-12-16 (rights correction)
 - **Licence corrected at the owner's instruction.** The MIT `LICENSE` file is removed from the current tree; the owner's position is *publicly viewable — all rights reserved — no general reuse permission granted* (`NOTICE.md`). The README rights section and `CITATION.cff` were updated accordingly.
 - The MIT licence file was introduced in commit `145e660` (15 December 2026) without an explicit licence choice by the owner, and it is present in every later commit up to v0.5.4. Those commits remain in the public history (no history rewrite, no force push). This change applies from this commit onward and does not claim to withdraw permissions already granted under the MIT licence for copies of earlier versions.

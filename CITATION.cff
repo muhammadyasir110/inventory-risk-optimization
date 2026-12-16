@@ -4,6 +4,6 @@ title: "Predictive Inventory Risk & Optimization under Demand Uncertainty"
 authors:
   - family-names: Yasir
     given-names: Muhammad
-version: 0.5.5
+version: 0.6.0
 date-released: 2026-12-16
 repository-code: "https://github.com/muhammadyasir110/inventory-risk-optimization"

@@ -107,7 +107,7 @@ Lead-time (3-day) forecast accuracy on decision days 63 … T−3 (lead-time win
 
 **[E]** {acc_txt}
 
-**[S]** Even so, at equal achieved fill rate the XGBoost source needs less inventory than seasonal MA in {int(((1 - inv.xgboost / inv.seasonal_ma) > 0).sum())}/{len(inv)} cells and less total cost in {int(((1 - cost.xgboost / cost.seasonal_ma) > 0).sum())}/{len(cost)}.
+**[S]** Even so, at equal achieved fill rate the XGBoost source needs less inventory than seasonal MA in {int(((1 - inv.xgboost / inv.seasonal_ma) > 0).sum())}/{len(inv)} cells and less total cost in {int(((1 - cost.xgboost / cost.seasonal_ma) > 0).sum())}/{len(cost)} (point estimates; v0.6 dependence-aware intervals include zero in 6 of 8 inventory and 7 of 8 cost comparisons, so this difference is not established: `reports/v06_cost_and_source_bootstrap.csv`).
 
 **[T]** This is consistent with how the rules work. A systematic bias is absorbed by the error-based safety term (the error quantile or SD includes it), so what drives the safety stock is the **spread** of lead-time errors, not their mean absolute size. **WAPE is therefore an imperfect proxy for decision value here.** **[H]** A model retrained inside the window (not done, to keep forecasts strictly ex ante) would reduce the bias; its effect on decisions is untested.
 

@@ -16,7 +16,7 @@ Lead-time (3-day) forecast accuracy on decision days 63 … T−3 (lead-time win
 
 **[E]** On this window the frozen (2016-12-31) XGBoost model is not more accurate than seasonal MA at lead-time level by WAPE (0.1116 vs 0.1111), its forecasts are biased low by 7.2% of demand, and its per-SKU error dispersion is lower (0.1348 vs 0.1491).
 
-**[S]** Even so, at equal achieved fill rate the XGBoost source needs less inventory than seasonal MA in 10/10 cells and less total cost in 10/10.
+**[S]** Even so, at equal achieved fill rate the XGBoost source needs less inventory than seasonal MA in 10/10 cells and less total cost in 10/10 (point estimates; v0.6 dependence-aware intervals include zero in 6 of 8 inventory and 7 of 8 cost comparisons, so this difference is not established: `reports/v06_cost_and_source_bootstrap.csv`).
 
 **[T]** This is consistent with how the rules work. A systematic bias is absorbed by the error-based safety term (the error quantile or SD includes it), so what drives the safety stock is the **spread** of lead-time errors, not their mean absolute size. **WAPE is therefore an imperfect proxy for decision value here.** **[H]** A model retrained inside the window (not done, to keep forecasts strictly ex ante) would reduce the bias; its effect on decisions is untested.
 

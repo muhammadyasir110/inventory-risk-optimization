@@ -1,6 +1,6 @@
 # Validation report (author-side reproduction, not independent validation)
 
-Checks: 113; passed: 113; failed: 0.
+Checks: 158; passed: 158; failed: 0.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -91,6 +91,50 @@ Checks: 113; passed: 113; failed: 0.
 | v05 intervals contain point (all schemes) | PASS |  |
 | v05 undefined replicates <= 5% in every cell | PASS | min 950 |
 | v05 iid scheme reproduces v0.4 within MC error (|diff| < 0.01 on limits) | PASS |  |
+| v06 bootstrap has 10 contrasts x 2 targets x 2 metrics x 2 schemes | PASS | 80 rows |
+| v06 inventory_reduction point = v0.3 iso-fill (det3 fc_normal @ 0.98) | PASS | 0.3658 vs 0.3658 |
+| v06 cost_reduction point = v0.3 iso-fill (det3 fc_normal @ 0.98) | PASS | 0.1345 vs 0.1345 |
+| v06 inventory_reduction point = v0.3 iso-fill (det3 fc_normal @ 0.99) | PASS | 0.3786 vs 0.3786 |
+| v06 cost_reduction point = v0.3 iso-fill (det3 fc_normal @ 0.99) | PASS | 0.2006 vs 0.2006 |
+| v06 inventory_reduction point = v0.3 iso-fill (det3 fc_emp @ 0.98) | PASS | 0.3731 vs 0.3731 |
+| v06 cost_reduction point = v0.3 iso-fill (det3 fc_emp @ 0.98) | PASS | 0.1377 vs 0.1377 |
+| v06 inventory_reduction point = v0.3 iso-fill (det3 fc_emp @ 0.99) | PASS | 0.3887 vs 0.3887 |
+| v06 cost_reduction point = v0.3 iso-fill (det3 fc_emp @ 0.99) | PASS | 0.2063 vs 0.2063 |
+| v06 inventory_reduction point = v0.3 iso-fill (unif1 fc_normal_lt @ 0.98) | PASS | 0.1892 vs 0.1892 |
+| v06 cost_reduction point = v0.3 iso-fill (unif1 fc_normal_lt @ 0.98) | PASS | 0.0862 vs 0.0862 |
+| v06 inventory_reduction point = v0.3 iso-fill (unif1 fc_normal_lt @ 0.99) | PASS | 0.2260 vs 0.2260 |
+| v06 cost_reduction point = v0.3 iso-fill (unif1 fc_normal_lt @ 0.99) | PASS | 0.1397 vs 0.1397 |
+| v06 inventory_reduction point = v0.3 iso-fill (unif1 fc_emp_lt @ 0.98) | PASS | 0.1975 vs 0.1975 |
+| v06 cost_reduction point = v0.3 iso-fill (unif1 fc_emp_lt @ 0.98) | PASS | 0.0900 vs 0.0900 |
+| v06 inventory_reduction point = v0.3 iso-fill (unif1 fc_emp_lt @ 0.99) | PASS | 0.2407 vs 0.2407 |
+| v06 cost_reduction point = v0.3 iso-fill (unif1 fc_emp_lt @ 0.99) | PASS | 0.1480 vs 0.1480 |
+| v06 inventory_reduction point = v0.3 iso-fill (skew fc_normal_lt @ 0.98) | PASS | 0.1344 vs 0.1344 |
+| v06 cost_reduction point = v0.3 iso-fill (skew fc_normal_lt @ 0.98) | PASS | 0.0693 vs 0.0693 |
+| v06 inventory_reduction point = v0.3 iso-fill (skew fc_normal_lt @ 0.99) | PASS | 0.1490 vs 0.1490 |
+| v06 cost_reduction point = v0.3 iso-fill (skew fc_normal_lt @ 0.99) | PASS | 0.1014 vs 0.1014 |
+| v06 inventory_reduction point = v0.3 iso-fill (skew fc_emp_lt @ 0.98) | PASS | 0.1463 vs 0.1463 |
+| v06 cost_reduction point = v0.3 iso-fill (skew fc_emp_lt @ 0.98) | PASS | 0.0748 vs 0.0748 |
+| v06 inventory_reduction point = v0.3 iso-fill (skew fc_emp_lt @ 0.99) | PASS | 0.1553 vs 0.1553 |
+| v06 cost_reduction point = v0.3 iso-fill (skew fc_emp_lt @ 0.99) | PASS | 0.1050 vs 0.1050 |
+| v06 forecast-source inventory_reduction point = v0.3 (det3 fc_normal @ 0.98) | PASS | 0.0226 vs 0.0226 |
+| v06 forecast-source cost_reduction point = v0.3 (det3 fc_normal @ 0.98) | PASS | 0.0063 vs 0.0063 |
+| v06 forecast-source inventory_reduction point = v0.3 (det3 fc_normal @ 0.99) | PASS | 0.0714 vs 0.0714 |
+| v06 forecast-source cost_reduction point = v0.3 (det3 fc_normal @ 0.99) | PASS | 0.0310 vs 0.0310 |
+| v06 forecast-source inventory_reduction point = v0.3 (det3 fc_emp @ 0.98) | PASS | 0.0782 vs 0.0782 |
+| v06 forecast-source cost_reduction point = v0.3 (det3 fc_emp @ 0.98) | PASS | 0.0226 vs 0.0226 |
+| v06 forecast-source inventory_reduction point = v0.3 (det3 fc_emp @ 0.99) | PASS | 0.1281 vs 0.1281 |
+| v06 forecast-source cost_reduction point = v0.3 (det3 fc_emp @ 0.99) | PASS | 0.0570 vs 0.0570 |
+| v06 forecast-source inventory_reduction point = v0.3 (unif1 fc_normal_lt @ 0.98) | PASS | 0.0360 vs 0.0360 |
+| v06 forecast-source cost_reduction point = v0.3 (unif1 fc_normal_lt @ 0.98) | PASS | 0.0148 vs 0.0148 |
+| v06 forecast-source inventory_reduction point = v0.3 (unif1 fc_normal_lt @ 0.99) | PASS | 0.0480 vs 0.0480 |
+| v06 forecast-source cost_reduction point = v0.3 (unif1 fc_normal_lt @ 0.99) | PASS | 0.0270 vs 0.0270 |
+| v06 forecast-source inventory_reduction point = v0.3 (unif1 fc_emp_lt @ 0.98) | PASS | 0.0563 vs 0.0563 |
+| v06 forecast-source cost_reduction point = v0.3 (unif1 fc_emp_lt @ 0.98) | PASS | 0.0229 vs 0.0229 |
+| v06 forecast-source inventory_reduction point = v0.3 (unif1 fc_emp_lt @ 0.99) | PASS | 0.0765 vs 0.0765 |
+| v06 forecast-source cost_reduction point = v0.3 (unif1 fc_emp_lt @ 0.99) | PASS | 0.0428 vs 0.0429 |
+| v06 intervals contain points | PASS |  |
+| v06 undefined replicates <= 6% in every cell | PASS | min 947 |
+| v06 headline cost interval (det3 fc_normal @0.99) excludes zero | PASS |  |
 | v05 PR-AUC point = v0.3 table (det3 static heuristic_neg_days_of_cover) | PASS | 0.3037 vs 0.3037 |
 | v05 PR-AUC point = v0.3 table (det3 static logistic) | PASS | 0.5138 vs 0.5138 |
 | v05 PR-AUC point = v0.3 table (det3 static random_forest) | PASS | 0.5650 vs 0.5650 |
@@ -108,6 +152,7 @@ Checks: 113; passed: 113; failed: 0.
 | v05 PR-AUC point = v0.3 table (unif1 fc_emp_lt random_forest) | PASS | 0.1799 vs 0.1799 |
 | v05 PR-AUC point = v0.3 table (unif1 fc_emp_lt xgboost) | PASS | 0.1664 vs 0.1664 |
 | v05 PR-AUC intervals contain points | PASS |  |
+| v06_cost_and_source_bootstrap.csv labelled simulated | PASS | real demand; simulated inventory, lead times, stockouts and costs |
 | v05_risk_pr_auc_ci.csv labelled simulated | PASS | simulated labels |
 | v05_dependence_bootstrap.csv labelled simulated | PASS | real demand; simulated inventory |
 | v03_policy_runs.csv labelled simulated | PASS | real demand; simulated inventory, lead times and costs |
@@ -118,4 +163,4 @@ Checks: 113; passed: 113; failed: 0.
 | policies_all.csv labelled simulated | PASS | real demand, simulated inventory |
 | s6_risk_models.csv labelled simulated | PASS | simulated labels |
 
-Report-artifact manifest: `validation/MANIFEST_reports.json` (31 files, SHA-256).
+Report-artifact manifest: `validation/MANIFEST_reports.json` (33 files, SHA-256).
