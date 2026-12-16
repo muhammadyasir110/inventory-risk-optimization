@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.2 — 2026-12-16
+- Published to https://github.com/muhammadyasir110/inventory-risk-optimization as a **private** repository (branch `main`, full history). Tags are local only (tag push refused by the publishing session's network policy).
+- Documentation synchronised with the published state (completion gate H; M5 described as pending).
+
 ## v0.5.0 — 2026-12-16
 v0.4 was never released separately; its changes (below the v0.5 entries) ship in this release.
 ### Changed (correction)
