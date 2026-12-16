@@ -67,7 +67,8 @@ with tabs[0]:
 **Limitations.**
 - Simulated inventory and costs; sales used as demand are censored by real stockouts.
 - The lead-time distribution is assumed known to the lead-time-aware rules.
-- Seeds vary lead times only.
+- Seeds vary lead times only; demand uncertainty is approximated by resampling stores, families and weeks (v0.5: det3 headline 37.9%, 95% interval 25.8%-45.3%; the earlier 34.7%-40.8% interval is withdrawn).
+- Each \"SKU\" is a store × family aggregate, not an individual product.
 - Risk results say nothing about real stockouts.
 """)
 

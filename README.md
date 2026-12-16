@@ -39,6 +39,11 @@ The v0.3 policy grid is 2,617 simulation runs, about 8 minutes on 2 CPU cores.
 ## Application
 `app/streamlit_app.py`: policy frontiers by lead-time scenario, iso-fill comparisons, service calibration, misspecification, risk models and decision value, plus a live single-SKU simulator with adjustable costs, lead times and service targets (local only). Public mode shows aggregated reports only.
 
+
+**Local demo.** `IRO_PUBLIC_MODE=1 streamlit run app/streamlit_app.py` shows aggregated results only (public mode); without the env variable and with locally built Kaggle-derived files, the app adds live per-series views. It is not deployed publicly because those views depend on Kaggle data that may not be redistributed.
+
+![App in public mode](docs/figures/app_public_mode.png)
+
 ## Limitations
 - Simulated inventory, lead times and costs.
 - Sales are used as demand but are censored by real stockouts.
