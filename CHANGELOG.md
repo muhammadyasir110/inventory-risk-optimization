@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.4 — 2026-12-16
+- Repository made **public** (owner-authorised) after the full-history audit; public access verified from an unauthenticated session. Release tags remain local (tag push refused by the publishing session's network policy).
+- Licence decision recorded: MIT for the code only (in place since 2026-12-15); data excluded.
+
 ## v0.5.3 — 2026-12-16
 - README: results at a glance (copied from `docs/CLAIMS.md`), contribution statement, reviewer guide; licence clarified as covering code only (not data).
 - Claims register extended (stress periods / periodic review and lead-time misspecification); status "complete within stated scope; independent validation pending".

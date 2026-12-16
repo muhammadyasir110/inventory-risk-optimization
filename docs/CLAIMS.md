@@ -1,4 +1,4 @@
-# Claims register — inventory-risk-optimization (v0.5.3, 2026-12-16)
+# Claims register — inventory-risk-optimization (v0.5.4, 2026-12-16)
 
 **Every result in this repository is simulated evidence.** Demand is real (Favorita daily sales of 1,621 active store × product-family series, 2016-12-31…2017-07-29). Inventory, orders, lead times, stockouts, costs and risk labels are simulated or assumed. Nothing here is a measured business saving or a deployment result.
 
