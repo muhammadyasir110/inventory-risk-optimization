@@ -29,6 +29,18 @@ risk = pd.read_csv(R / "v03_risk_models.csv")
 spike = pd.read_csv(R / "v03_risk_spike_analysis.csv")
 dv = pd.read_csv(R / "v03_risk_decision_value.csv")
 meta = json.loads((R / "runs/v03_policies.json").read_text())
+boot = pd.read_csv(R / "v04_bootstrap_iso_fill.csv")
+tsplit = pd.read_csv(R / "v04_time_split_iso_fill.csv")
+bdet = boot[(boot.scenario == "det3") & (boot.policy == "fc_normal") & (boot.fill_target == 0.99)].iloc[0]
+dep = pd.read_csv(R / "v05_dependence_bootstrap.csv")
+risk_ci = pd.read_csv(R / "v05_risk_pr_auc_ci.csv")
+PRIMARY = "sf_week"  # two-way (store x family) cluster x weekly-block product bootstrap
+ddet = dep[(dep.scenario == "det3") & (dep.policy == "fc_normal") & (dep.fill_target == 0.99) & (dep.scheme == PRIMARY)].iloc[0]
+dep_wide = dep.pivot_table(index=["scenario", "policy", "fill_target", "point"], columns="scheme",
+                           values=["lo", "hi"]).round(3)
+dep_wide.columns = [f"{sch}_{b}" for b, sch in dep_wide.columns]
+dep_wide = dep_wide[[f"{sch}_{b}" for sch in ["iid", "store", "family", "store_family", "sf_week", "sf_3week"] for b in ("lo", "hi")]].reset_index()
+dep_prim = dep[dep.scheme == PRIMARY][["scenario", "policy", "vs", "fill_target", "point", "lo", "hi", "share_positive", "n_defined", "n_seeds"]]
 v02 = json.loads((R / "runs/policies.json").read_text())
 
 # trajectory figure (one SKU, unif1, seed 0): static_lt vs fc_emp_lt at CSL 0.95
@@ -69,10 +81,10 @@ text = f"""# Results v0.3 — inventory policies and stockout risk
 
 > **Data origin.** Demand = real Favorita daily sales (2016-12-31 … 2017-07-29). Inventory, orders, lead times, stockouts, costs and risk labels = **simulated or assumed**. Nothing here is an observed company outcome. v0.2 results: `reports/archive/RESULTS_v0.2.md`.
 
-Scope: {meta['n_skus']} SKUs, KPI window from day {meta['warmup_days']}, order quantity = EOQ (same for every (s, nQ) policy), costs h = 0.01, K = 20, p = 1 (assumed), {meta['n_runs']} simulation runs. Lead-time scenarios (assumed): det3 = 3 days; unif1 = U{{2,3,4}}; unif2 = U{{1..5}}; skew = P(3, 5, 7) = (0.7, 0.2, 0.1). Every stochastic scenario uses {len(meta['seeds'])} seeds with common random numbers. The seeds vary only the lead times; demand is one fixed real path, so confidence intervals cover lead-time randomness only.
+Scope: {meta['n_skus']} Favorita store × product-family daily series (called \"SKUs\" in code and tables; each is simulated as one stock-keeping unit, but it is an aggregate of many products, not an individual item), KPI window from day {meta['warmup_days']}, order quantity = EOQ (same for every (s, nQ) policy), costs h = 0.01, K = 20, p = 1 (assumed), {meta['n_runs']} simulation runs. Lead-time scenarios (assumed): det3 = 3 days; unif1 = U{{2,3,4}}; unif2 = U{{1..5}}; skew = P(3, 5, 7) = (0.7, 0.2, 0.1). Every stochastic scenario uses {len(meta['seeds'])} seeds with common random numbers. The seeds vary only the lead times; demand is one fixed real path, so confidence intervals cover lead-time randomness only.
 
 ## 1. Was the v0.2 "37.6% less inventory" claim fair?
-v0.2 compared `fc_normal` at target 0.95 with `static` at target 0.99, which happened to give equal fill rates. Under the matched **iso-fill-rate** protocol (each policy interpolated along its own CSL grid to the same achieved fill rate, same EOQ, same costs, deterministic L = 3), `fc_normal` holds **{det.inventory_reduction:.1%}** less average inventory than `static` at fill rate 0.99, and its total cost is {det.cost_reduction:.1%} lower. **The claim persists** for deterministic lead times. This is a single deterministic run with no seed variation, so it has no CI.
+v0.2 compared `fc_normal` at target 0.95 with `static` at target 0.99, which happened to give equal fill rates. Under the matched **iso-fill-rate** protocol (each policy interpolated along its own CSL grid to the same achieved fill rate, same EOQ, same costs, deterministic L = 3), `fc_normal` holds **{det.inventory_reduction:.1%}** less average inventory than `static` at fill rate 0.99, and its total cost is {det.cost_reduction:.1%} lower. **The claim persists** for deterministic lead times. With a deterministic lead time there is no seed variation; the dependence-aware bootstrap of §9 (stores, families and weeks resampled) gives a 95% interval of {ddet.lo:.1%}–{ddet.hi:.1%} for this reduction (the narrower v0.4 i.i.d. interval {bdet.boot_lo:.1%}–{bdet.boot_hi:.1%} is superseded), and the two halves of the KPI window give {tsplit[(tsplit.scenario == 'det3') & (tsplit.policy == 'fc_normal') & (tsplit.fill_target == 0.99) & (tsplit.window == 'first_half')].reduction_mean_over_seeds.iloc[0]:.1%} and {tsplit[(tsplit.scenario == 'det3') & (tsplit.policy == 'fc_normal') & (tsplit.fill_target == 0.99) & (tsplit.window == 'second_half')].reduction_mean_over_seeds.iloc[0]:.1%}.
 
 ## 2. Iso-fill-rate comparisons (relative reduction vs the static rule with the same lead-time treatment; mean and 95% t-CI over seeds)
 
@@ -130,12 +142,52 @@ The oracle row is an upper bound (it knows future lost sales). The risk model wa
 
 ![trajectory](figures/v03_trajectory_example.png)
 
+## 9. v0.4–v0.5 — uncertainty beyond lead-time seeds
+
+Lead-time seeds leave demand fixed, so §2's intervals cover lead-time randomness only.
+
+**v0.5 audit of the v0.4 bootstrap (correction).** v0.4 resampled the 1,621 series i.i.d. The series are store × family aggregates: series of the same store share store-level shocks and series of the same family share family-level shocks, and the KPI window is one 148-day period. i.i.d. resampling ignores all three dependencies, so the v0.4 intervals were too narrow. v0.5 resamples stores and families as crossed clusters (two-way "pigeonhole" bootstrap, Owen 2007) and weekly blocks of the KPI window independently (product weights; B = 1,000; one lead-time seed drawn per replicate for stochastic scenarios). The CSL grid was extended at both ends (0.3–0.999) so the target fill rate stays reachable; in a first v0.5 run on the v0.3 grid up to 43% of replicates could not reach it, and dropping them would have biased the interval; after the extension at most {1 - dep.n_defined.min() / 1000:.1%} of replicates are undefined in any cell (`n_defined`). The product-weight bootstrap tends to be conservative. Primary scheme: `{PRIMARY}`.
+
+{md(dep_prim)}
+
+All schemes (95% percentile limits; iid reproduces v0.4; sf_3week uses 3-week blocks as a check on within-block autocorrelation):
+
+{md(dep_wide)}
+
+Reading: the direction of every comparison is unchanged under every scheme, but the uncertainty about its size is roughly two to three times larger than v0.4 reported. The deterministic-lead-time reduction should be quoted as {ddet.point:.1%} (95% interval {ddet.lo:.1%}–{ddet.hi:.1%}), not with the v0.4 interval.
+
+**v0.4 i.i.d. bootstrap (superseded, kept for the record).**
+
+{md(boot[['scenario', 'policy', 'vs', 'fill_target', 'point', 'boot_lo', 'boot_hi', 'boot_share_positive', 'n_boot_defined', 'n_seeds']])}
+
+**Time split.** The iso-fill comparison recomputed separately on days 63–136 and 137–210:
+
+{md(tsplit[['scenario', 'policy', 'vs', 'fill_target', 'window', 'reduction_mean_over_seeds', 'n_seeds_defined']])}
+
+**Risk models: PR-AUC with dependence-aware intervals (v0.5).** Saved test-set scores re-scored with stores, families and test weeks resampled (B = 1,000; models not refitted):
+
+{md(risk_ci[['scenario', 'trajectory', 'model', 'contrast', 'point', 'lo', 'hi', 'share_positive', 'prevalence_test']])}
+
+Reading: on the static-policy trajectories every learned model beats the days-of-cover heuristic with intervals well above zero. On forecast-aware trajectories stockouts are rarer (prevalence 0.04–0.07) and the XGBoost gain over the heuristic is not established; the PR-AUC levels themselves are uncertain by roughly ±0.1–0.15 on static trajectories.
+
+**Status of the headline claims.**
+
+| Claim | Status |
+|---|---|
+| Forecast-aware rules hold less simulated inventory than the matching static rule at equal fill rate (all scenarios) | Simulated evidence: the dependence-aware interval excludes zero in all 12 comparisons (4 deterministic, 8 variable lead time), and both time halves agree in sign |
+| The size of the reduction | Simulated, imprecise (det3 interval about ±10 points) and assumption-dependent (costs, EOQ, lead-time pmf); not a real-world saving |
+| v0.4 interval 34.7%–40.8% | Withdrawn (superseded by the dependence-aware interval) |
+| Learned risk scores rank stockouts better than the heuristic | Simulated evidence on static-policy trajectories (intervals exclude zero); not established on forecast-aware trajectories |
+| Risk models add decision value | Not supported in general under the assumed expedite fee: XGBoost alerts lowered cost in 1 of 4 trajectories (one run, no interval) (see §8) |
+| Results on other retailers or with real inventory records | Pending; not studied |
+
 ## Limitations
 - Simulated inventory, lead times and costs.
 - Sales are used as demand, but they are censored by real stockouts.
 - Single echelon; no capacity, budget or shelf-life limits.
 - The lead-time distribution is assumed known to the lead-time-aware rules.
-- Seeds vary lead times only, not demand.
+- Seeds vary lead times only, not demand; demand uncertainty is approximated by resampling stores, families and weeks of one historical period.
+- Units are store × family aggregates, not individual products; item-level intermittency is not represented.
 - EOQ is fixed over the window.
 - Risk labels inherit every simulator assumption and say nothing about real stockouts.
 """

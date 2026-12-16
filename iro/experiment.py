@@ -19,7 +19,9 @@ from .policies import eoq, z_for_csl
 
 
 def lead_time_sums(F, actual, L):
-    S, T, _ = F.shape
+    S, T, Hmax = F.shape
+    if not 1 <= L <= Hmax:
+        raise ValueError(f"lead time {L} outside the forecast horizon 1..{Hmax}")
     mu = F[:, :, :L].sum(axis=2)
     ltd = np.stack([actual[:, d + 1 : d + L + 1].sum(axis=1) for d in range(T)], axis=1)
     return mu, ltd

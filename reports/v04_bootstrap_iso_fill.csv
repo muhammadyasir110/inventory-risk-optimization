@@ -1,0 +1,13 @@
+scenario,policy,vs,fill_target,point,boot_lo,boot_hi,boot_share_positive,n_boot_defined,n_seeds,data_origin
+det3,fc_normal,static,0.98,0.36578665158922086,0.3342178150508709,0.4007421032488903,1.0,1000,1,real demand; simulated inventory
+det3,fc_normal,static,0.99,0.3785915300889232,0.34712540995860003,0.4081490245419633,1.0,987,1,real demand; simulated inventory
+det3,fc_emp,static,0.98,0.37307372307097764,0.3417519296476006,0.40666040503325196,1.0,935,1,real demand; simulated inventory
+det3,fc_emp,static,0.99,0.38874760228653327,0.3572620849451248,0.41843336115450247,1.0,987,1,real demand; simulated inventory
+unif1,fc_normal_lt,static_lt,0.98,0.18919132230878785,0.15330983644365678,0.2248188066956762,1.0,1000,10,real demand; simulated inventory
+unif1,fc_normal_lt,static_lt,0.99,0.2259578390121933,0.18230271406899395,0.26769462091206564,1.0,1000,10,real demand; simulated inventory
+unif1,fc_emp_lt,static_lt,0.98,0.1974624622822923,0.1619412889937276,0.23710457567539509,1.0,1000,10,real demand; simulated inventory
+unif1,fc_emp_lt,static_lt,0.99,0.24070657461584233,0.19809672992145166,0.28292650308553097,1.0,1000,10,real demand; simulated inventory
+skew,fc_normal_lt,static_lt,0.98,0.1343614868013409,0.08969578438565674,0.1749762882018535,1.0,1000,10,real demand; simulated inventory
+skew,fc_normal_lt,static_lt,0.99,0.14901441092489182,0.0982499304404737,0.21447208476511503,1.0,1000,10,real demand; simulated inventory
+skew,fc_emp_lt,static_lt,0.98,0.1462847759352007,0.10023117144434121,0.1897601895376207,1.0,1000,10,real demand; simulated inventory
+skew,fc_emp_lt,static_lt,0.99,0.15529311214059166,0.10422842978184114,0.2164143500253638,1.0,1000,10,real demand; simulated inventory

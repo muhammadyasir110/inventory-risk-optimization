@@ -30,6 +30,8 @@ def build_risk_dataset(
     sku_meta: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     S, T = res.demand.shape
+    if start >= T - k:
+        raise ValueError(f"start={start} leaves no day with a full {k}-day label window (T={T})")
     blocks = []
     for t in range(start, T - k, stride):
         oh = res.on_hand[:, t]

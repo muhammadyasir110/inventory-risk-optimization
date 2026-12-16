@@ -84,6 +84,7 @@ def best_threshold(y, s):
 
 
 rows, spike_rows, dv_rows = [], [], []
+score_rows = []  # v0.5: test-set scores kept for dependence-aware PR-AUC intervals (data/derived/, not published)
 for scen, (pmf, pols) in TRAJ.items():
     k = np.array(list(pmf))
     p = np.array(list(pmf.values()))
@@ -103,7 +104,11 @@ for scen, (pmf, pols) in TRAJ.items():
             rows.append({"scenario": scen, "trajectory": pol, "model": name, "prevalence_test": float(te.y.mean()),
                          **metrics(te.y.to_numpy(), pt, th)})
             fitted[name] = mdl
+            score_rows.append(pd.DataFrame({"scenario": scen, "trajectory": pol, "model": name, "sku": te.sku.to_numpy(),
+                                            "t": te.t.to_numpy(), "y": te.y.to_numpy(), "score": pt}))
         hv, ht = -va.days_of_cover.to_numpy(), -te.days_of_cover.to_numpy()
+        score_rows.append(pd.DataFrame({"scenario": scen, "trajectory": pol, "model": "heuristic_neg_days_of_cover",
+                                        "sku": te.sku.to_numpy(), "t": te.t.to_numpy(), "y": te.y.to_numpy(), "score": ht}))
         rows.append({"scenario": scen, "trajectory": pol, "model": "heuristic_neg_days_of_cover",
                      "prevalence_test": float(te.y.mean()), **metrics(te.y.to_numpy(), ht, best_threshold(va.y.to_numpy(), hv))})
         print(scen, pol, "models done", round(time.time() - t0), flush=True)
@@ -171,6 +176,8 @@ out = ROOT / "reports"
 rm = pd.DataFrame(rows)
 rm["data_origin"] = "simulated labels"
 rm.to_csv(out / "v03_risk_models.csv", index=False)
+(ROOT / "data/derived").mkdir(parents=True, exist_ok=True)
+pd.concat(score_rows, ignore_index=True).to_parquet(ROOT / "data/derived/v05_risk_test_scores.parquet")
 pd.DataFrame(spike_rows).to_csv(out / "v03_risk_spike_analysis.csv", index=False)
 dv = pd.DataFrame(dv_rows)
 dv["data_origin"] = "simulated"

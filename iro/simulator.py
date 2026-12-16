@@ -42,6 +42,15 @@ class SimConfig:
     seed: int = 42
     extra: dict = field(default_factory=dict)
 
+    def __post_init__(self):
+        for name in ("holding_cost", "order_cost", "shortage_cost", "expedite_cost"):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} must be >= 0")
+        if self.lead_time_mean < 1:
+            raise ValueError("lead_time_mean must be >= 1 day")
+        if self.lead_time_jitter < 0 or self.warmup_days < 0:
+            raise ValueError("lead_time_jitter and warmup_days must be >= 0")
+
     def to_dict(self):
         return asdict(self)
 
@@ -183,6 +192,8 @@ def kpis(res: SimResult, cfg: SimConfig, per_sku: bool = False) -> dict:
     stockout_frequency = 1 - period_service (share of SKU-days with any lost sale)
     total_cost         = holding + ordering + shortage + expediting
     """
+    if cfg.warmup_days >= res.demand.shape[1]:
+        raise ValueError("warmup_days leaves no days for the KPI window")
     w = slice(cfg.warmup_days, None)
     dem, sal, lost = res.demand[:, w], res.sales[:, w], res.lost[:, w]
     oh, orders = res.on_hand[:, w], res.orders[:, w]

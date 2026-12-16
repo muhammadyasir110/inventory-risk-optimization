@@ -9,3 +9,4 @@ artifacts/
 .env
 kaggle.json
 *.zip
+data/derived/

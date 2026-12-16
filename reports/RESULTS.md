@@ -2,10 +2,10 @@
 
 > **Data origin.** Demand = real Favorita daily sales (2016-12-31 … 2017-07-29). Inventory, orders, lead times, stockouts, costs and risk labels = **simulated or assumed**. Nothing here is an observed company outcome. v0.2 results: `reports/archive/RESULTS_v0.2.md`.
 
-Scope: 1621 SKUs, KPI window from day 63, order quantity = EOQ (same for every (s, nQ) policy), costs h = 0.01, K = 20, p = 1 (assumed), 2617 simulation runs. Lead-time scenarios (assumed): det3 = 3 days; unif1 = U{2,3,4}; unif2 = U{1..5}; skew = P(3, 5, 7) = (0.7, 0.2, 0.1). Every stochastic scenario uses 10 seeds with common random numbers. The seeds vary only the lead times; demand is one fixed real path, so confidence intervals cover lead-time randomness only.
+Scope: 1621 Favorita store × product-family daily series (called "SKUs" in code and tables; each is simulated as one stock-keeping unit, but it is an aggregate of many products, not an individual item), KPI window from day 63, order quantity = EOQ (same for every (s, nQ) policy), costs h = 0.01, K = 20, p = 1 (assumed), 2617 simulation runs. Lead-time scenarios (assumed): det3 = 3 days; unif1 = U{2,3,4}; unif2 = U{1..5}; skew = P(3, 5, 7) = (0.7, 0.2, 0.1). Every stochastic scenario uses 10 seeds with common random numbers. The seeds vary only the lead times; demand is one fixed real path, so confidence intervals cover lead-time randomness only.
 
 ## 1. Was the v0.2 "37.6% less inventory" claim fair?
-v0.2 compared `fc_normal` at target 0.95 with `static` at target 0.99, which happened to give equal fill rates. Under the matched **iso-fill-rate** protocol (each policy interpolated along its own CSL grid to the same achieved fill rate, same EOQ, same costs, deterministic L = 3), `fc_normal` holds **37.9%** less average inventory than `static` at fill rate 0.99, and its total cost is 20.1% lower. **The claim persists** for deterministic lead times. This is a single deterministic run with no seed variation, so it has no CI.
+v0.2 compared `fc_normal` at target 0.95 with `static` at target 0.99, which happened to give equal fill rates. Under the matched **iso-fill-rate** protocol (each policy interpolated along its own CSL grid to the same achieved fill rate, same EOQ, same costs, deterministic L = 3), `fc_normal` holds **37.9%** less average inventory than `static` at fill rate 0.99, and its total cost is 20.1% lower. **The claim persists** for deterministic lead times. With a deterministic lead time there is no seed variation; the dependence-aware bootstrap of §9 (stores, families and weeks resampled) gives a 95% interval of 25.8%–45.3% for this reduction (the narrower v0.4 i.i.d. interval 34.7%–40.8% is superseded), and the two halves of the KPI window give 34.3% and 41.0%.
 
 ## 2. Iso-fill-rate comparisons (relative reduction vs the static rule with the same lead-time treatment; mean and 95% t-CI over seeds)
 
@@ -294,11 +294,144 @@ The oracle row is an upper bound (it knows future lost sales). The risk model wa
 
 ![trajectory](figures/v03_trajectory_example.png)
 
+## 9. v0.4–v0.5 — uncertainty beyond lead-time seeds
+
+Lead-time seeds leave demand fixed, so §2's intervals cover lead-time randomness only.
+
+**v0.5 audit of the v0.4 bootstrap (correction).** v0.4 resampled the 1,621 series i.i.d. The series are store × family aggregates: series of the same store share store-level shocks and series of the same family share family-level shocks, and the KPI window is one 148-day period. i.i.d. resampling ignores all three dependencies, so the v0.4 intervals were too narrow. v0.5 resamples stores and families as crossed clusters (two-way "pigeonhole" bootstrap, Owen 2007) and weekly blocks of the KPI window independently (product weights; B = 1,000; one lead-time seed drawn per replicate for stochastic scenarios). The CSL grid was extended at both ends (0.3–0.999) so the target fill rate stays reachable; in a first v0.5 run on the v0.3 grid up to 43% of replicates could not reach it, and dropping them would have biased the interval; after the extension at most 5.0% of replicates are undefined in any cell (`n_defined`). The product-weight bootstrap tends to be conservative. Primary scheme: `sf_week`.
+
+| scenario   | policy       | vs        |   fill_target |   point |     lo |     hi |   share_positive |   n_defined |   n_seeds |
+|:-----------|:-------------|:----------|--------------:|--------:|-------:|-------:|-----------------:|------------:|----------:|
+| det3       | fc_normal    | static    |        0.9800 |  0.3658 | 0.2478 | 0.4442 |           1.0000 |        1000 |         1 |
+| det3       | fc_normal    | static    |        0.9900 |  0.3786 | 0.2575 | 0.4534 |           1.0000 |         960 |         1 |
+| det3       | fc_emp       | static    |        0.9800 |  0.3731 | 0.2544 | 0.4634 |           1.0000 |        1000 |         1 |
+| det3       | fc_emp       | static    |        0.9900 |  0.3887 | 0.2709 | 0.4739 |           1.0000 |         963 |         1 |
+| unif1      | fc_normal_lt | static_lt |        0.9800 |  0.1892 | 0.0733 | 0.2808 |           1.0000 |        1000 |        10 |
+| unif1      | fc_normal_lt | static_lt |        0.9900 |  0.2260 | 0.0984 | 0.3194 |           1.0000 |         994 |        10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9800 |  0.1975 | 0.0882 | 0.2850 |           0.9990 |        1000 |        10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9900 |  0.2407 | 0.1290 | 0.3359 |           1.0000 |         992 |        10 |
+| skew       | fc_normal_lt | static_lt |        0.9800 |  0.1344 | 0.0273 | 0.2386 |           1.0000 |        1000 |        10 |
+| skew       | fc_normal_lt | static_lt |        0.9900 |  0.1490 | 0.0291 | 0.2797 |           0.9940 |         997 |        10 |
+| skew       | fc_emp_lt    | static_lt |        0.9800 |  0.1463 | 0.0502 | 0.2430 |           0.9980 |        1000 |        10 |
+| skew       | fc_emp_lt    | static_lt |        0.9900 |  0.1553 | 0.0321 | 0.2845 |           0.9940 |         995 |        10 |
+
+All schemes (95% percentile limits; iid reproduces v0.4; sf_3week uses 3-week blocks as a check on within-block autocorrelation):
+
+| scenario   | policy       |   fill_target |   point |   iid_lo |   iid_hi |   store_lo |   store_hi |   family_lo |   family_hi |   store_family_lo |   store_family_hi |   sf_week_lo |   sf_week_hi |   sf_3week_lo |   sf_3week_hi |
+|:-----------|:-------------|--------------:|--------:|---------:|---------:|-----------:|-----------:|------------:|------------:|------------------:|------------------:|-------------:|-------------:|--------------:|--------------:|
+| det3       | fc_emp       |        0.9800 |  0.3731 |   0.3440 |   0.4070 |     0.3250 |     0.4220 |      0.2810 |      0.4280 |            0.2550 |            0.4450 |       0.2540 |       0.4630 |        0.2540 |        0.4600 |
+| det3       | fc_emp       |        0.9900 |  0.3887 |   0.3560 |   0.4200 |     0.3410 |     0.4270 |      0.3080 |      0.4420 |            0.2690 |            0.4690 |       0.2710 |       0.4740 |        0.2660 |        0.4720 |
+| det3       | fc_normal    |        0.9800 |  0.3658 |   0.3340 |   0.4000 |     0.3140 |     0.4160 |      0.2740 |      0.4200 |            0.2490 |            0.4400 |       0.2480 |       0.4440 |        0.2450 |        0.4520 |
+| det3       | fc_normal    |        0.9900 |  0.3786 |   0.3460 |   0.4120 |     0.3370 |     0.4180 |      0.2950 |      0.4320 |            0.2740 |            0.4550 |       0.2580 |       0.4530 |        0.2630 |        0.4600 |
+| skew       | fc_emp_lt    |        0.9800 |  0.1463 |   0.0990 |   0.1890 |     0.0800 |     0.2270 |      0.0970 |      0.2030 |            0.0510 |            0.2420 |       0.0500 |       0.2430 |        0.0400 |        0.2370 |
+| skew       | fc_emp_lt    |        0.9900 |  0.1553 |   0.1070 |   0.2210 |     0.0760 |     0.2720 |      0.1140 |      0.2200 |            0.0470 |            0.2780 |       0.0320 |       0.2850 |        0.0340 |        0.2910 |
+| skew       | fc_normal_lt |        0.9800 |  0.1344 |   0.0880 |   0.1730 |     0.0700 |     0.2200 |      0.0910 |      0.1950 |            0.0480 |            0.2340 |       0.0270 |       0.2390 |        0.0310 |        0.2330 |
+| skew       | fc_normal_lt |        0.9900 |  0.1490 |   0.0970 |   0.2150 |     0.0740 |     0.2750 |      0.1030 |      0.2170 |            0.0520 |            0.2730 |       0.0290 |       0.2800 |        0.0360 |        0.2890 |
+| unif1      | fc_emp_lt    |        0.9800 |  0.1975 |   0.1630 |   0.2340 |     0.1470 |     0.2620 |      0.1240 |      0.2590 |            0.0960 |            0.2860 |       0.0880 |       0.2850 |        0.0950 |        0.2880 |
+| unif1      | fc_emp_lt    |        0.9900 |  0.2407 |   0.1990 |   0.2850 |     0.1770 |     0.3080 |      0.1730 |      0.2920 |            0.1310 |            0.3370 |       0.1290 |       0.3360 |        0.1240 |        0.3310 |
+| unif1      | fc_normal_lt |        0.9800 |  0.1892 |   0.1540 |   0.2250 |     0.1360 |     0.2530 |      0.1150 |      0.2460 |            0.0970 |            0.2780 |       0.0730 |       0.2810 |        0.0870 |        0.2810 |
+| unif1      | fc_normal_lt |        0.9900 |  0.2260 |   0.1820 |   0.2730 |     0.1590 |     0.2980 |      0.1590 |      0.2870 |            0.1160 |            0.3170 |       0.0980 |       0.3190 |        0.1060 |        0.3230 |
+
+Reading: the direction of every comparison is unchanged under every scheme, but the uncertainty about its size is roughly two to three times larger than v0.4 reported. The deterministic-lead-time reduction should be quoted as 37.9% (95% interval 25.8%–45.3%), not with the v0.4 interval.
+
+**v0.4 i.i.d. bootstrap (superseded, kept for the record).**
+
+| scenario   | policy       | vs        |   fill_target |   point |   boot_lo |   boot_hi |   boot_share_positive |   n_boot_defined |   n_seeds |
+|:-----------|:-------------|:----------|--------------:|--------:|----------:|----------:|----------------------:|-----------------:|----------:|
+| det3       | fc_normal    | static    |        0.9800 |  0.3658 |    0.3342 |    0.4007 |                1.0000 |             1000 |         1 |
+| det3       | fc_normal    | static    |        0.9900 |  0.3786 |    0.3471 |    0.4081 |                1.0000 |              987 |         1 |
+| det3       | fc_emp       | static    |        0.9800 |  0.3731 |    0.3418 |    0.4067 |                1.0000 |              935 |         1 |
+| det3       | fc_emp       | static    |        0.9900 |  0.3887 |    0.3573 |    0.4184 |                1.0000 |              987 |         1 |
+| unif1      | fc_normal_lt | static_lt |        0.9800 |  0.1892 |    0.1533 |    0.2248 |                1.0000 |             1000 |        10 |
+| unif1      | fc_normal_lt | static_lt |        0.9900 |  0.2260 |    0.1823 |    0.2677 |                1.0000 |             1000 |        10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9800 |  0.1975 |    0.1619 |    0.2371 |                1.0000 |             1000 |        10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9900 |  0.2407 |    0.1981 |    0.2829 |                1.0000 |             1000 |        10 |
+| skew       | fc_normal_lt | static_lt |        0.9800 |  0.1344 |    0.0897 |    0.1750 |                1.0000 |             1000 |        10 |
+| skew       | fc_normal_lt | static_lt |        0.9900 |  0.1490 |    0.0982 |    0.2145 |                1.0000 |             1000 |        10 |
+| skew       | fc_emp_lt    | static_lt |        0.9800 |  0.1463 |    0.1002 |    0.1898 |                1.0000 |             1000 |        10 |
+| skew       | fc_emp_lt    | static_lt |        0.9900 |  0.1553 |    0.1042 |    0.2164 |                1.0000 |             1000 |        10 |
+
+**Time split.** The iso-fill comparison recomputed separately on days 63–136 and 137–210:
+
+| scenario   | policy       | vs        |   fill_target | window      |   reduction_mean_over_seeds |   n_seeds_defined |
+|:-----------|:-------------|:----------|--------------:|:------------|----------------------------:|------------------:|
+| det3       | fc_normal    | static    |        0.9800 | first_half  |                      0.3535 |                 1 |
+| det3       | fc_normal    | static    |        0.9800 | second_half |                      0.3847 |                 1 |
+| det3       | fc_normal    | static    |        0.9900 | first_half  |                      0.3433 |                 1 |
+| det3       | fc_normal    | static    |        0.9900 | second_half |                      0.4103 |                 1 |
+| det3       | fc_emp       | static    |        0.9800 | first_half  |                      0.3518 |                 1 |
+| det3       | fc_emp       | static    |        0.9800 | second_half |                      0.3923 |                 1 |
+| det3       | fc_emp       | static    |        0.9900 | first_half  |                      0.3594 |                 1 |
+| det3       | fc_emp       | static    |        0.9900 | second_half |                      0.4146 |                 1 |
+| unif1      | fc_normal_lt | static_lt |        0.9800 | first_half  |                      0.1865 |                10 |
+| unif1      | fc_normal_lt | static_lt |        0.9800 | second_half |                      0.1893 |                10 |
+| unif1      | fc_normal_lt | static_lt |        0.9900 | first_half  |                      0.2154 |                10 |
+| unif1      | fc_normal_lt | static_lt |        0.9900 | second_half |                      0.2347 |                10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9800 | first_half  |                      0.1953 |                10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9800 | second_half |                      0.1978 |                10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9900 | first_half  |                      0.2308 |                10 |
+| unif1      | fc_emp_lt    | static_lt |        0.9900 | second_half |                      0.2495 |                10 |
+| skew       | fc_normal_lt | static_lt |        0.9800 | first_half  |                      0.1247 |                10 |
+| skew       | fc_normal_lt | static_lt |        0.9800 | second_half |                      0.1378 |                10 |
+| skew       | fc_normal_lt | static_lt |        0.9900 | first_half  |                      0.1381 |                10 |
+| skew       | fc_normal_lt | static_lt |        0.9900 | second_half |                      0.1632 |                10 |
+| skew       | fc_emp_lt    | static_lt |        0.9800 | first_half  |                      0.1380 |                10 |
+| skew       | fc_emp_lt    | static_lt |        0.9800 | second_half |                      0.1480 |                10 |
+| skew       | fc_emp_lt    | static_lt |        0.9900 | first_half  |                      0.1479 |                10 |
+| skew       | fc_emp_lt    | static_lt |        0.9900 | second_half |                      0.1637 |                10 |
+
+**Risk models: PR-AUC with dependence-aware intervals (v0.5).** Saved test-set scores re-scored with stores, families and test weeks resampled (B = 1,000; models not refitted):
+
+| scenario   | trajectory   | model                       | contrast               |   point |      lo |     hi |   share_positive |   prevalence_test |
+|:-----------|:-------------|:----------------------------|:-----------------------|--------:|--------:|-------:|-----------------:|------------------:|
+| det3       | static       | heuristic_neg_days_of_cover | PR-AUC                 |  0.3037 |  0.1813 | 0.4242 |         nan      |            0.1168 |
+| det3       | static       | logistic                    | PR-AUC                 |  0.5138 |  0.3214 | 0.6468 |         nan      |            0.1168 |
+| det3       | static       | logistic                    | PR-AUC minus heuristic |  0.2101 |  0.1091 | 0.2656 |           1.0000 |            0.1168 |
+| det3       | static       | random_forest               | PR-AUC                 |  0.5650 |  0.3906 | 0.6857 |         nan      |            0.1168 |
+| det3       | static       | random_forest               | PR-AUC minus heuristic |  0.2613 |  0.1515 | 0.3335 |           1.0000 |            0.1168 |
+| det3       | static       | xgboost                     | PR-AUC                 |  0.5832 |  0.3988 | 0.7011 |         nan      |            0.1168 |
+| det3       | static       | xgboost                     | PR-AUC minus heuristic |  0.2795 |  0.1639 | 0.3453 |           1.0000 |            0.1168 |
+| det3       | fc_emp       | heuristic_neg_days_of_cover | PR-AUC                 |  0.0831 |  0.0507 | 0.1299 |         nan      |            0.0369 |
+| det3       | fc_emp       | logistic                    | PR-AUC                 |  0.0775 |  0.0434 | 0.1328 |         nan      |            0.0369 |
+| det3       | fc_emp       | logistic                    | PR-AUC minus heuristic | -0.0055 | -0.0237 | 0.0216 |           0.3190 |            0.0369 |
+| det3       | fc_emp       | random_forest               | PR-AUC                 |  0.1034 |  0.0603 | 0.1637 |         nan      |            0.0369 |
+| det3       | fc_emp       | random_forest               | PR-AUC minus heuristic |  0.0203 | -0.0032 | 0.0516 |           0.9500 |            0.0369 |
+| det3       | fc_emp       | xgboost                     | PR-AUC                 |  0.0987 |  0.0586 | 0.1516 |         nan      |            0.0369 |
+| det3       | fc_emp       | xgboost                     | PR-AUC minus heuristic |  0.0156 | -0.0116 | 0.0464 |           0.8740 |            0.0369 |
+| unif1      | static_lt    | heuristic_neg_days_of_cover | PR-AUC                 |  0.3149 |  0.2030 | 0.4225 |         nan      |            0.1122 |
+| unif1      | static_lt    | logistic                    | PR-AUC                 |  0.4736 |  0.3041 | 0.6022 |         nan      |            0.1122 |
+| unif1      | static_lt    | logistic                    | PR-AUC minus heuristic |  0.1588 |  0.0731 | 0.2150 |           1.0000 |            0.1122 |
+| unif1      | static_lt    | random_forest               | PR-AUC                 |  0.5246 |  0.3570 | 0.6396 |         nan      |            0.1122 |
+| unif1      | static_lt    | random_forest               | PR-AUC minus heuristic |  0.2097 |  0.1283 | 0.2761 |           1.0000 |            0.1122 |
+| unif1      | static_lt    | xgboost                     | PR-AUC                 |  0.5162 |  0.3465 | 0.6349 |         nan      |            0.1122 |
+| unif1      | static_lt    | xgboost                     | PR-AUC minus heuristic |  0.2014 |  0.1112 | 0.2740 |           1.0000 |            0.1122 |
+| unif1      | fc_emp_lt    | heuristic_neg_days_of_cover | PR-AUC                 |  0.1555 |  0.1149 | 0.1988 |         nan      |            0.0648 |
+| unif1      | fc_emp_lt    | logistic                    | PR-AUC                 |  0.1459 |  0.1045 | 0.1942 |         nan      |            0.0648 |
+| unif1      | fc_emp_lt    | logistic                    | PR-AUC minus heuristic | -0.0095 | -0.0308 | 0.0182 |           0.2500 |            0.0648 |
+| unif1      | fc_emp_lt    | random_forest               | PR-AUC                 |  0.1799 |  0.1318 | 0.2305 |         nan      |            0.0648 |
+| unif1      | fc_emp_lt    | random_forest               | PR-AUC minus heuristic |  0.0244 |  0.0016 | 0.0514 |           0.9790 |            0.0648 |
+| unif1      | fc_emp_lt    | xgboost                     | PR-AUC                 |  0.1664 |  0.1203 | 0.2161 |         nan      |            0.0648 |
+| unif1      | fc_emp_lt    | xgboost                     | PR-AUC minus heuristic |  0.0110 | -0.0154 | 0.0418 |           0.8080 |            0.0648 |
+
+Reading: on the static-policy trajectories every learned model beats the days-of-cover heuristic with intervals well above zero. On forecast-aware trajectories stockouts are rarer (prevalence 0.04–0.07) and the XGBoost gain over the heuristic is not established; the PR-AUC levels themselves are uncertain by roughly ±0.1–0.15 on static trajectories.
+
+**Status of the headline claims.**
+
+| Claim | Status |
+|---|---|
+| Forecast-aware rules hold less simulated inventory than the matching static rule at equal fill rate (all scenarios) | Simulated evidence: the dependence-aware interval excludes zero in all 12 comparisons (4 deterministic, 8 variable lead time), and both time halves agree in sign |
+| The size of the reduction | Simulated, imprecise (det3 interval about ±10 points) and assumption-dependent (costs, EOQ, lead-time pmf); not a real-world saving |
+| v0.4 interval 34.7%–40.8% | Withdrawn (superseded by the dependence-aware interval) |
+| Learned risk scores rank stockouts better than the heuristic | Simulated evidence on static-policy trajectories (intervals exclude zero); not established on forecast-aware trajectories |
+| Risk models add decision value | Not supported in general under the assumed expedite fee: XGBoost alerts lowered cost in 1 of 4 trajectories (one run, no interval) (see §8) |
+| Results on other retailers or with real inventory records | Pending; not studied |
+
 ## Limitations
 - Simulated inventory, lead times and costs.
 - Sales are used as demand, but they are censored by real stockouts.
 - Single echelon; no capacity, budget or shelf-life limits.
 - The lead-time distribution is assumed known to the lead-time-aware rules.
-- Seeds vary lead times only, not demand.
+- Seeds vary lead times only, not demand; demand uncertainty is approximated by resampling stores, families and weeks of one historical period.
+- Units are store × family aggregates, not individual products; item-level intermittency is not represented.
 - EOQ is fixed over the window.
 - Risk labels inherit every simulator assumption and say nothing about real stockouts.

@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.5.0 — 2026-12-16
+v0.4 was never released separately; its changes (below the v0.5 entries) ship in this release.
+### Changed (correction)
+- **The v0.4 SKU-bootstrap interval is withdrawn.** The simulated units are store × product-family series, not individual SKUs; resampling them i.i.d. ignored store, family and temporal dependence. `scripts/bootstrap_v05.py` resamples crossed store and family clusters and weekly blocks (plus five other schemes for comparison) on an extended CSL grid. Deterministic-lead-time headline: 37.9%, 95% interval 25.8%–45.3% (v0.4: 34.7%–40.8%). All 12 comparisons keep their direction.
+- A first v0.5 run on the v0.3 CSL grid left up to 43% of replicates unable to reach the target fill rate; dropping them would bias the interval, so the grid was extended (0.3–0.999). Interior points and all point estimates are unchanged.
+- Terminology: reports now state that a "SKU" is a store × family aggregate.
+### Added
+- Dependence-aware PR-AUC intervals for the risk models (`scripts/risk_uncertainty_v05.py`; `run_risk_v03.py` now also saves test-set scores to the unpublished `data/derived/`).
+- `docs/CLAIMS.md`; v0.5 checks in `validation/recompute_headlines.py`.
+### Git
+- Commits before v0.5.0 carry the author e-mail `muhammadyasir110@users.noreply.github.com`; from v0.5.0 the owner's established author identity is used. History was not rewritten.
+
+## v0.4.0 — not released separately (included in v0.5.0)
+### Added
+- SKU-bootstrap (B = 1000) and time-split uncertainty for the iso-fill comparisons (`scripts/bootstrap_v04.py`); report §9. (Interval superseded in v0.5.)
+- `validation/`: `recompute_headlines.py` (78 author-side checks, including re-simulation from scratch), `REPRODUCE.md`, `MANIFEST_reports.json`.
+- `docs/COMPLETION_GATES.md`; tests for invalid inputs, determinism and horizon guards (`tests/test_edge_cases.py`).
+- `docs/FORECAST_INTERFACE.md`: disclosure that realised lead-time demand for the last decision days reaches into the forecasting project's final-test window; `cross_project.py` now evaluates only windows ending by 2017-07-30.
+
+### Fixed
+- `SimConfig` accepted negative costs and lead times below 1; it now raises.
+- `kpis` accepted a warm-up covering the whole horizon (NaN KPIs); it now raises.
+- `lead_time_sums` / `order_up_to_levels` silently truncated a protection interval longer than the forecast horizon. No reported result was affected (v0.3 used L + R = 7 = horizon); it now raises.
+- `build_risk_dataset` now raises a clear error when no day has a full label window.
+
 ## v0.3.0 — 2026-12-15
 ### Added
 - Lead-time distributions in the simulator (`lead_time_pmf`), drawn up front per (SKU, day) as common random numbers across policies.
