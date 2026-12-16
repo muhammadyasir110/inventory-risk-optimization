@@ -1,4 +1,4 @@
-# Explainable Predictive Inventory Risk and Optimization under Demand Uncertainty
+# Predictive Inventory Risk & Optimization under Demand Uncertainty
 
 Research code that links real-data demand forecasts to **simulated** replenishment decisions. It asks when better forecasts and uncertainty estimates actually improve inventory decisions, and whether stockout-risk predictions have decision value.
 
