@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.5.3 — 2026-12-16
+- README: results at a glance (copied from `docs/CLAIMS.md`), contribution statement, reviewer guide; licence clarified as covering code only (not data).
+- Claims register extended (stress periods / periodic review and lead-time misspecification); status "complete within stated scope; independent validation pending".
+- Prepared for public visibility after a full-history security and licensing audit (no credentials, private paths or Kaggle data in any commit).
+
 ## v0.5.2 — 2026-12-16
 - Published to https://github.com/muhammadyasir110/inventory-risk-optimization as a **private** repository (branch `main`, full history). Tags are local only (tag push refused by the publishing session's network policy).
 - Documentation synchronised with the published state (completion gate H; M5 described as pending).
