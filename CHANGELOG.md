@@ -5,6 +5,7 @@
 - The MIT licence file was introduced in commit `145e660` (15 December 2026) without an explicit licence choice by the owner, and it is present in every later commit up to v0.5.4. Those commits remain in the public history (no history rewrite, no force push). This change applies from this commit onward and does not claim to withdraw permissions already granted under the MIT licence for copies of earlier versions.
 - The v0.5.4 entry below ("MIT for the code only") is superseded by this entry and kept as a record.
 - No research code, results, findings or titles changed.
+- Version identifiers synchronised to v0.5.5 (README, CLAIMS, COMPLETION_GATES, CITATION `version: 0.5.5`).
 
 ## v0.5.4 — 2026-12-16
 - Repository made **public** (owner-authorised) after the full-history audit; public access verified from an unauthenticated session. Release tags remain local (tag push refused by the publishing session's network policy).
