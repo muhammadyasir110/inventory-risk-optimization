@@ -73,5 +73,6 @@ The v0.3 policy grid is 2,617 simulation runs, about 8 minutes on 2 CPU cores.
 - Seeds vary lead times only, not demand.
 - Risk results say nothing about real stockouts.
 
-## Citation and licence
-Code: MIT ([LICENSE](LICENSE)); the licence covers the code in this repository only. Data: Kaggle competition rules (see the companion repository); the data and anything derived from it are not included and are not covered by the MIT licence. Cite via [CITATION.cff](CITATION.cff).
+## Citation and rights
+
+**Publicly viewable — all rights reserved — no general reuse permission granted.** The code and documentation are published for inspection only; no licence to use, modify, redistribute or incorporate them is granted, and such use requires prior written permission from the author (see [NOTICE.md](NOTICE.md)). Versions from 15 December 2026 up to the rights correction of 16 December 2026 carried an MIT licence file; those commits remain in the history, and [NOTICE.md](NOTICE.md) explains that this change does not claim to withdraw permissions already granted for copies of those versions. Data: Kaggle competition rules (see the companion repository); the data and anything derived from it are not included. Cite via [CITATION.cff](CITATION.cff).
